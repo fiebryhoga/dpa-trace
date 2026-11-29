@@ -1,10 +1,19 @@
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
-import { Transition } from '@headlessui/react';
+import React, { FormEventHandler, useRef, useState } from 'react';
 import { useForm } from '@inertiajs/react';
-import { FormEventHandler, useRef } from 'react';
+import {
+    Lock,
+    KeyRound,
+    ShieldCheck,
+    Eye,
+    EyeOff,
+    Save,
+    CheckCircle2,
+    AlertCircle,
+} from 'lucide-react';
+import { Input } from '@/Components/ui/Input';
+import { Label } from '@/Components/ui/Label';
+import { Button } from '@/Components/ui/Button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/Card';
 
 export default function UpdatePasswordForm({
     className = '',
@@ -13,6 +22,10 @@ export default function UpdatePasswordForm({
 }) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
+
+    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const {
         data,
@@ -34,13 +47,13 @@ export default function UpdatePasswordForm({
         put(route('password.update'), {
             preserveScroll: true,
             onSuccess: () => reset(),
-            onError: (errors) => {
-                if (errors.password) {
+            onError: (errs) => {
+                if (errs.password) {
                     reset('password', 'password_confirmation');
                     passwordInput.current?.focus();
                 }
 
-                if (errors.current_password) {
+                if (errs.current_password) {
                     reset('current_password');
                     currentPasswordInput.current?.focus();
                 }
@@ -49,98 +62,153 @@ export default function UpdatePasswordForm({
     };
 
     return (
-        <section className={className}>
-            <header>
-                <h2 className="text-lg font-medium text-gray-900 dark:text-gray-100">
-                    Update Password
-                </h2>
-
-                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                    Ensure your account is using a long, random password to stay
-                    secure.
-                </p>
-            </header>
-
-            <form onSubmit={updatePassword} className="mt-6 space-y-6">
-                <div>
-                    <InputLabel
-                        htmlFor="current_password"
-                        value="Current Password"
-                    />
-
-                    <TextInput
-                        id="current_password"
-                        ref={currentPasswordInput}
-                        value={data.current_password}
-                        onChange={(e) =>
-                            setData('current_password', e.target.value)
-                        }
-                        type="password"
-                        className="mt-1 block w-full"
-                        autoComplete="current-password"
-                    />
-
-                    <InputError
-                        message={errors.current_password}
-                        className="mt-2"
-                    />
+        <Card className={`border-slate-200/90 dark:border-zinc-800 dark:bg-zinc-950 shadow-xs ${className}`}>
+            <CardHeader className="border-b border-slate-100 dark:border-zinc-800/80 pb-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0">
+                        <KeyRound size={16} />
+                    </div>
+                    <div>
+                        <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">
+                            Keamanan &amp; Kata Sandi
+                        </CardTitle>
+                        <CardDescription className="text-xs text-slate-500 dark:text-zinc-400">
+                            Perbarui kata sandi akun secara berkala untuk menjaga keamanan akses sistem.
+                        </CardDescription>
+                    </div>
                 </div>
+            </CardHeader>
 
-                <div>
-                    <InputLabel htmlFor="password" value="New Password" />
+            <CardContent className="pt-5">
+                <form onSubmit={updatePassword} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {/* Current Password */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="current_password" required className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                                Kata Sandi Saat Ini
+                            </Label>
+                            <Input
+                                id="current_password"
+                                ref={currentPasswordInput}
+                                type={showCurrentPassword ? 'text' : 'password'}
+                                value={data.current_password}
+                                onChange={(e) => setData('current_password', e.target.value)}
+                                autoComplete="current-password"
+                                placeholder="Kata sandi saat ini..."
+                                leftIcon={<Lock size={14} />}
+                                rightIcon={
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                                        className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                                        tabIndex={-1}
+                                        title={showCurrentPassword ? 'Sembunyikan' : 'Tampilkan'}
+                                    >
+                                        {showCurrentPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                                    </button>
+                                }
+                                error={Boolean(errors.current_password)}
+                            />
+                            {errors.current_password && (
+                                <p className="text-[11px] font-medium text-red-500 flex items-center gap-1 mt-1">
+                                    <AlertCircle size={12} />
+                                    <span>{errors.current_password}</span>
+                                </p>
+                            )}
+                        </div>
 
-                    <TextInput
-                        id="password"
-                        ref={passwordInput}
-                        value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
-                        type="password"
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                    />
+                        {/* New Password */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="password" required className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                                Kata Sandi Baru
+                            </Label>
+                            <Input
+                                id="password"
+                                ref={passwordInput}
+                                type={showNewPassword ? 'text' : 'password'}
+                                value={data.password}
+                                onChange={(e) => setData('password', e.target.value)}
+                                autoComplete="new-password"
+                                placeholder="Minimal 8 karakter..."
+                                leftIcon={<KeyRound size={14} />}
+                                rightIcon={
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewPassword(!showNewPassword)}
+                                        className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                                        tabIndex={-1}
+                                        title={showNewPassword ? 'Sembunyikan' : 'Tampilkan'}
+                                    >
+                                        {showNewPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                                    </button>
+                                }
+                                error={Boolean(errors.password)}
+                            />
+                            {errors.password && (
+                                <p className="text-[11px] font-medium text-red-500 flex items-center gap-1 mt-1">
+                                    <AlertCircle size={12} />
+                                    <span>{errors.password}</span>
+                                </p>
+                            )}
+                        </div>
 
-                    <InputError message={errors.password} className="mt-2" />
-                </div>
+                        {/* Confirm Password */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="password_confirmation" required className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                                Konfirmasi Kata Sandi
+                            </Label>
+                            <Input
+                                id="password_confirmation"
+                                type={showConfirmPassword ? 'text' : 'password'}
+                                value={data.password_confirmation}
+                                onChange={(e) => setData('password_confirmation', e.target.value)}
+                                autoComplete="new-password"
+                                placeholder="Ulangi kata sandi baru..."
+                                leftIcon={<ShieldCheck size={14} />}
+                                rightIcon={
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                                        tabIndex={-1}
+                                        title={showConfirmPassword ? 'Sembunyikan' : 'Tampilkan'}
+                                    >
+                                        {showConfirmPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                                    </button>
+                                }
+                                error={Boolean(errors.password_confirmation)}
+                            />
+                            {errors.password_confirmation && (
+                                <p className="text-[11px] font-medium text-red-500 flex items-center gap-1 mt-1">
+                                    <AlertCircle size={12} />
+                                    <span>{errors.password_confirmation}</span>
+                                </p>
+                            )}
+                        </div>
+                    </div>
 
-                <div>
-                    <InputLabel
-                        htmlFor="password_confirmation"
-                        value="Confirm Password"
-                    />
+                    {/* Action Bar */}
+                    <div className="pt-2 flex items-center gap-3">
+                        <Button
+                            type="submit"
+                            variant="emerald"
+                            size="default"
+                            isLoading={processing}
+                            className="shadow-xs cursor-pointer"
+                        >
+                            <Save size={13} className="mr-1.5" />
+                            <span>Perbarui Kata Sandi</span>
+                        </Button>
 
-                    <TextInput
-                        id="password_confirmation"
-                        value={data.password_confirmation}
-                        onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
-                        }
-                        type="password"
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                    />
-
-                    <InputError
-                        message={errors.password_confirmation}
-                        className="mt-2"
-                    />
-                </div>
-
-                <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
-
-                    <Transition
-                        show={recentlySuccessful}
-                        enter="transition ease-in-out"
-                        enterFrom="opacity-0"
-                        leave="transition ease-in-out"
-                        leaveTo="opacity-0"
-                    >
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                            Saved.
-                        </p>
-                    </Transition>
-                </div>
-            </form>
-        </section>
+                        {recentlySuccessful && (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 animate-in fade-in duration-200">
+                                <CheckCircle2 size={13} />
+                                <span>Kata sandi berhasil diperbarui.</span>
+                            </span>
+                        )}
+                    </div>
+                </form>
+            </CardContent>
+        </Card>
     );
 }

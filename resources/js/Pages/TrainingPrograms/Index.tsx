@@ -13,6 +13,7 @@ import {
     Clock,
     CheckCircle2,
     Sparkles,
+    X,
 } from 'lucide-react';
 import { Athlete, PageProps } from '@/types';
 
@@ -64,7 +65,7 @@ export default function TrainingProgramsIndex({
 
     return (
         <AuthenticatedLayout>
-            <Head title="Program Latihan Atlet - Athlete PMA" />
+            <Head title="Program Latihan Atlet - Athlete DPA" />
 
             <div className="space-y-5 pb-12">
                 {/* Header */}
@@ -77,10 +78,38 @@ export default function TrainingProgramsIndex({
                         </div>
                     }
                     actions={
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {/* Search Input in Header */}
+                            <div className="relative w-52 sm:w-64">
+                                <Search
+                                    size={14}
+                                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                                />
+                                <input
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleFilterChange(search)}
+                                    placeholder="Cari nama, kode atlet..."
+                                    className="w-full pl-8 pr-7 py-1.5 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-1 focus:ring-emerald-500 dark:focus:ring-emerald-400 shadow-2xs"
+                                />
+                                {search && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearch('');
+                                            handleFilterChange('');
+                                        }}
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                    >
+                                        <X size={12} />
+                                    </button>
+                                )}
+                            </div>
+
                             <Link
                                 href={route('training-programs.create')}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 font-bold rounded-md text-xs shadow-2xs transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-zinc-950 font-bold rounded-md text-xs shadow-2xs transition-all cursor-pointer shrink-0"
                             >
                                 <Plus size={14} className="stroke-[3]" />
                                 <span>Buat Program Baru</span>
@@ -88,72 +117,6 @@ export default function TrainingProgramsIndex({
                         </div>
                     }
                 />
-
-                {/* Filter & Search Bar */}
-                <div className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md p-3 sm:p-4 space-y-3 shadow-2xs">
-                    <div className="flex flex-col sm:flex-row items-center gap-3">
-                        <div className="relative flex-1 w-full">
-                            <Search
-                                size={15}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                            />
-                            <input
-                                type="text"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleFilterChange(search, gender)}
-                                placeholder="Cari nama atau kode atlet..."
-                                className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-1 focus:ring-emerald-500 dark:focus:ring-emerald-400"
-                            />
-                        </div>
-
-                        {/* Gender Filter Buttons */}
-                        <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0 text-xs">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setGender('all');
-                                    handleFilterChange(search, 'all');
-                                }}
-                                className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
-                                    gender === 'all'
-                                        ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-zinc-950 font-bold'
-                                        : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-zinc-700'
-                                }`}
-                            >
-                                Semua Atlet
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setGender('L');
-                                    handleFilterChange(search, 'L');
-                                }}
-                                className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
-                                    gender === 'L'
-                                        ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-zinc-950 font-bold'
-                                        : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-zinc-700'
-                                }`}
-                            >
-                                Laki-laki
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setGender('P');
-                                    handleFilterChange(search, 'P');
-                                }}
-                                className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
-                                    gender === 'P'
-                                        ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-zinc-950 font-bold'
-                                        : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-zinc-700'
-                                }`}
-                            >
-                                Perempuan
-                            </button>
-                        </div>
-                    </div>
-                </div>
 
                 {/* Athlete Cards Grid */}
                 {athletes.data && athletes.data.length > 0 ? (

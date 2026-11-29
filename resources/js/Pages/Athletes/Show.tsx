@@ -67,14 +67,14 @@ interface Athlete {
 
 export default function AthleteShow({ athlete }: { athlete: Athlete }) {
     const handleDelete = () => {
-        if (confirm(`Apakah Anda yakin ingin menghapus data atlet "${athlete.full_name}" (${athlete.athlete_code}) beserta seluruh riwayat asesmen PMA miliknya?`)) {
+        if (confirm(`Apakah Anda yakin ingin menghapus data atlet "${athlete.full_name}" (${athlete.athlete_code}) beserta seluruh riwayat asesmen DPA miliknya?`)) {
             router.delete(route('athletes.destroy', athlete.athlete_code || athlete.id));
         }
     };
 
     return (
         <AuthenticatedLayout>
-            <Head title={`Athlete Profile: ${athlete.full_name} - Athlete PMA`} />
+            <Head title={`Athlete Profile: ${athlete.full_name} - Athlete DPA`} />
 
             <div className="space-y-6">
                 <PageHeader
@@ -111,7 +111,7 @@ export default function AthleteShow({ athlete }: { athlete: Athlete }) {
                             <Link href={route('dpa.athletes.show', athlete.athlete_code || athlete.id)}>
                                 <Button size="sm" className="gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-black rounded-md">
                                     <Activity className="h-3.5 w-3.5" />
-                                    <span>Buka Analisis PMA</span>
+                                    <span>Buka Analisis DPA</span>
                                 </Button>
                             </Link>
                         </div>
@@ -176,11 +176,11 @@ export default function AthleteShow({ athlete }: { athlete: Athlete }) {
 
                                 {athlete.injury_history && (
                                     <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                                        <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 block mb-1 flex items-center gap-1">
-                                            <AlertCircle className="h-3.5 w-3.5" />
+                                        <span className="text-[11px] font-bold text-slate-700 dark:text-zinc-300 block mb-1 flex items-center gap-1.5">
+                                            <AlertCircle className="h-3.5 w-3.5 text-slate-400" />
                                             <span>Medical History / Past Injuries:</span>
                                         </span>
-                                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-amber-50/60 dark:bg-amber-950/30 p-2.5 rounded-lg border border-amber-200/60 dark:border-amber-800/40">
+                                        <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed bg-slate-50 dark:bg-zinc-900/50 p-2.5 rounded-md border border-slate-200/70 dark:border-zinc-800">
                                             {athlete.injury_history}
                                         </p>
                                     </div>
@@ -189,13 +189,13 @@ export default function AthleteShow({ athlete }: { athlete: Athlete }) {
                         </Card>
                     </div>
 
-                    {/* Right Column: PMA Assessment History */}
+                    {/* Right Column: DPA Assessment History */}
                     <div className="lg:col-span-8 space-y-4">
                         <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-sm">
                             <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800/80">
                                 <div>
                                     <CardTitle className="text-base font-bold text-slate-900 dark:text-white">
-                                        Postural & Movement Assessment History
+                                        Dynamic Postural Assessment History
                                     </CardTitle>
                                     <CardDescription className="text-xs mt-0.5">
                                         Recorded kinetic chain evaluations and corrective exercise regimens
@@ -204,7 +204,7 @@ export default function AthleteShow({ athlete }: { athlete: Athlete }) {
                                 <Link href={route('dpa.athletes.show', athlete.athlete_code || athlete.id)}>
                                     <Button size="sm" className="h-8 text-xs gap-1.5 font-bold bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-black shadow-xs">
                                         <PlusCircle className="h-3.5 w-3.5" />
-                                        <span>Buka Evaluasi PMA</span>
+                                        <span>Buka Evaluasi DPA</span>
                                     </Button>
                                 </Link>
                             </CardHeader>
@@ -214,7 +214,7 @@ export default function AthleteShow({ athlete }: { athlete: Athlete }) {
                                     <div className="text-center py-10 space-y-2 border border-dashed border-emerald-500/30 rounded-lg bg-emerald-500/5">
                                         <Activity className="h-8 w-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
                                         <p className="text-xs text-slate-500">
-                                            Belum ada sesi evaluasi PMA yang tercatat untuk atlet ini.
+                                            Belum ada sesi evaluasi DPA yang tercatat untuk atlet ini.
                                         </p>
                                         <Link href={route('dpa.athletes.show', athlete.athlete_code || athlete.id)}>
                                             <Button size="sm" variant="outline" className="text-xs">
@@ -247,7 +247,7 @@ export default function AthleteShow({ athlete }: { athlete: Athlete }) {
                                                                 </span>
                                                                 <span className="text-xs text-slate-300 dark:text-slate-700">•</span>
                                                                 <span className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
-                                                                    {new Date(session.assessment_date).toLocaleDateString('en-US', {
+                                                                    {new Date(session.assessment_date).toLocaleDateString('id-ID', {
                                                                         weekday: 'long',
                                                                         day: 'numeric',
                                                                         month: 'long',

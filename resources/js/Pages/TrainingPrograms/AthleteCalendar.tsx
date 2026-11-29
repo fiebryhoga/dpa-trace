@@ -130,6 +130,7 @@ export default function AthleteCalendar({ auth, athlete }: AthleteCalendarProps)
 
                     <AthleteTrainingCalendar
                         program={dummyProgramForCalendar}
+                        programs={trainingPrograms}
                         interactive={true}
                     />
                 </div>

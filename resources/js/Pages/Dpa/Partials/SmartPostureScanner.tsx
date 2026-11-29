@@ -71,7 +71,7 @@ interface SmartPostureScannerProps {
     onStepMetadataChange?: (metadata: Record<string, any>) => void;
 }
 
-type ViewType = 'Anterior View' | 'Lateral View' | 'Posterior View' | 'Single Leg';
+type ViewType = 'Anterior View' | 'Lateral View' | 'Posterior View' | 'Single Leg' | 'Single Leg Kanan' | 'Single Leg Kiri';
 
 export interface AssessmentStepConfig {
     view: ViewType;
@@ -108,12 +108,20 @@ export const ASSESSMENT_STEPS: AssessmentStepConfig[] = [
         description: 'Pemeriksaan tendon Achilles (Feet Flatten), betis, & pergeseran asimetri panggul (PSIS Shift)',
     },
     {
-        view: 'Single Leg',
+        view: 'Single Leg Kanan',
         stepNumber: 4,
-        title: 'Single Leg',
-        subtitle: 'Squat 1 Kaki',
+        title: 'Single Leg Kanan',
+        subtitle: 'Squat Kaki Kanan',
         badgeText: 'Langkah 4',
-        description: 'Pemeriksaan stabilitas dinamis frontal plane, Pelvic Drop (Trendelenburg), & Dynamic Valgus',
+        description: 'Pemeriksaan stabilitas dinamis tumpuan kaki kanan, Pelvic Drop (Trendelenburg), & Dynamic Valgus',
+    },
+    {
+        view: 'Single Leg Kiri',
+        stepNumber: 5,
+        title: 'Single Leg Kiri',
+        subtitle: 'Squat Kaki Kiri',
+        badgeText: 'Langkah 5',
+        description: 'Pemeriksaan stabilitas dinamis tumpuan kaki kiri, Pelvic Drop (Trendelenburg), & Dynamic Valgus',
     },
 ];
 
@@ -288,6 +296,232 @@ function detectKneeFrontEdge(
     return adaptiveDefaultShift;
 }
 
+// Silhouette & Patella Centering Analyzer for Anterior & Single Leg Views
+// Corrects MediaPipe's raw lateral joint bias and centers the landmark pin squarely on the patella
+function detectKneeCenterAnterior(
+    img: HTMLImageElement | null,
+    rawKnee: { x: number; y: number },
+    isLeftLeg: boolean, // true for person's left leg (viewer's right), false for person's right leg (viewer's left)
+    legHeight: number = 30
+): { x: number; y: number } {
+    // Anatomical knee radius (distance from lateral epicondyle boundary to center of patella)
+    // In human biomechanics, knee radius is ~11-13% of shank/tibia height, typically ~3.8% to 5.2% of image width
+    const kneeHalfWidth = Math.max(3.8, Math.min(5.2, legHeight * 0.12));
+    // Default fallback: shift medially from outer lateral edge towards knee center
+    const fallbackCenterX = rawKnee.x + (isLeftLeg ? -kneeHalfWidth : kneeHalfWidth);
+
+    if (!img) {
+        return { x: Number(fallbackCenterX.toFixed(2)), y: rawKnee.y };
+    }
+
+    try {
+        const canvas = document.createElement('canvas');
+        const width = (canvas.width = 240);
+        const height = (canvas.height = 240);
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return { x: Number(fallbackCenterX.toFixed(2)), y: rawKnee.y };
+
+        ctx.drawImage(img, 0, 0, width, height);
+        const imgData = ctx.getImageData(0, 0, width, height).data;
+
+        const centerY = Math.floor((rawKnee.y * height) / 100);
+        const rawX = Math.floor((rawKnee.x * width) / 100);
+
+        // Find the physical lateral boundary (outer skin/clothing edge of the stance leg against background)
+        // For Right leg (viewer's left): lateral is to the LEFT of rawX
+        // For Left leg (viewer's right): lateral is to the RIGHT of rawX
+        const searchRange = Math.floor(width * 0.12);
+        const minStep = Math.floor(Math.max(1, width * 0.01));
+
+        let detectedLateralEdge = rawX;
+        let maxLateralGrad = 0;
+
+        if (isLeftLeg) {
+            // Left leg: lateral edge is on the RIGHT (+X)
+            for (let dist = minStep; dist <= searchRange; dist++) {
+                const px = rawX + dist;
+                if (px >= width - 1) break;
+                const idx = (centerY * width + px) * 4;
+                const prevIdx = (centerY * width + px - 1) * 4;
+                const grad = Math.abs(imgData[idx] - imgData[prevIdx]) +
+                             Math.abs(imgData[idx + 1] - imgData[prevIdx + 1]) +
+                             Math.abs(imgData[idx + 2] - imgData[prevIdx + 2]);
+                if (grad > maxLateralGrad && grad > 22) {
+                    maxLateralGrad = grad;
+                    detectedLateralEdge = px;
+                }
+            }
+        } else {
+            // Right leg: lateral edge is on the LEFT (-X)
+            for (let dist = minStep; dist <= searchRange; dist++) {
+                const px = rawX - dist;
+                if (px < 1) break;
+                const idx = (centerY * width + px) * 4;
+                const prevIdx = (centerY * width + px + 1) * 4;
+                const grad = Math.abs(imgData[idx] - imgData[prevIdx]) +
+                             Math.abs(imgData[idx + 1] - imgData[prevIdx + 1]) +
+                             Math.abs(imgData[idx + 2] - imgData[prevIdx + 2]);
+                if (grad > maxLateralGrad && grad > 22) {
+                    maxLateralGrad = grad;
+                    detectedLateralEdge = px;
+                }
+            }
+        }
+
+        // Also search for the medial edge (inner boundary)
+        let detectedMedialEdge = rawX;
+        let maxMedialGrad = 0;
+
+        if (isLeftLeg) {
+            // Left leg: medial edge is to the LEFT (-X)
+            for (let dist = minStep; dist <= searchRange * 1.5; dist++) {
+                const px = rawX - dist;
+                if (px < 1) break;
+                const idx = (centerY * width + px) * 4;
+                const prevIdx = (centerY * width + px + 1) * 4;
+                const grad = Math.abs(imgData[idx] - imgData[prevIdx]) +
+                             Math.abs(imgData[idx + 1] - imgData[prevIdx + 1]) +
+                             Math.abs(imgData[idx + 2] - imgData[prevIdx + 2]);
+                if (grad > maxMedialGrad && grad > 22) {
+                    maxMedialGrad = grad;
+                    detectedMedialEdge = px;
+                }
+            }
+        } else {
+            // Right leg: medial edge is to the RIGHT (+X)
+            for (let dist = minStep; dist <= searchRange * 1.5; dist++) {
+                const px = rawX + dist;
+                if (px >= width - 1) break;
+                const idx = (centerY * width + px) * 4;
+                const prevIdx = (centerY * width + px - 1) * 4;
+                const grad = Math.abs(imgData[idx] - imgData[prevIdx]) +
+                             Math.abs(imgData[idx + 1] - imgData[prevIdx + 1]) +
+                             Math.abs(imgData[idx + 2] - imgData[prevIdx + 2]);
+                if (grad > maxMedialGrad && grad > 22) {
+                    maxMedialGrad = grad;
+                    detectedMedialEdge = px;
+                }
+            }
+        }
+
+        // Check if both edges form a realistic knee silhouette width (5% - 16% of frame)
+        const minEdge = Math.min(detectedLateralEdge, detectedMedialEdge);
+        const maxEdge = Math.max(detectedLateralEdge, detectedMedialEdge);
+        const detectedWidth = maxEdge - minEdge;
+
+        if (detectedWidth >= width * 0.05 && detectedWidth <= width * 0.16) {
+            const centerFromBothEdges = ((minEdge + maxEdge) / 2 / width) * 100;
+            return { x: Number(centerFromBothEdges.toFixed(2)), y: rawKnee.y };
+        }
+
+        // If medial edge is ambiguous (e.g. shadowed or overlapping background leg),
+        // calculate center from the high-contrast lateral boundary + anatomical knee radius
+        const lateralEdgePct = (detectedLateralEdge / width) * 100;
+        const centerFromLateral = isLeftLeg
+            ? lateralEdgePct - kneeHalfWidth
+            : lateralEdgePct + kneeHalfWidth;
+
+        return { x: Number(centerFromLateral.toFixed(2)), y: rawKnee.y };
+    } catch {
+        // Fallback to anatomical medial shift
+    }
+
+    return { x: Number(fallbackCenterX.toFixed(2)), y: rawKnee.y };
+}
+
+// Refined Single Leg Knee Positioning:
+// MediaPipe's raw 2D knee landmark has a slight lateral bias (~1.5% to 2.0% towards the outer side).
+// In Single Leg Squat, we shift it slightly medially (~1.8%) into the true knee center / medial valgus angle of the STANCE leg itself.
+// Crucially, search and shift are strictly bounded (max ±2.5% of frame) so it NEVER jumps into the background or the floating leg behind!
+function detectSingleLegKneePosition(
+    img: HTMLImageElement | null,
+    rawKnee: { x: number; y: number },
+    isLeftStance: boolean
+): { x: number; y: number } {
+    // Subtle, accurate medial shift of ~1.8% of image frame into the stance knee center/angle
+    const subtleMedialShift = isLeftStance ? -1.8 : 1.8;
+    // Fine-tuned vertical offset: raised slightly upwards (+0.65%) to sit exactly on the medial knee vertex
+    const subtleDownShift = 0.65;
+    const fallbackX = rawKnee.x + subtleMedialShift;
+    const targetY = rawKnee.y + subtleDownShift;
+
+    if (!img) {
+        return { x: Number(fallbackX.toFixed(2)), y: Number(targetY.toFixed(2)) };
+    }
+
+    try {
+        const canvas = document.createElement('canvas');
+        const width = (canvas.width = 240);
+        const height = (canvas.height = 240);
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return { x: Number(fallbackX.toFixed(2)), y: Number(targetY.toFixed(2)) };
+
+        ctx.drawImage(img, 0, 0, width, height);
+        const imgData = ctx.getImageData(0, 0, width, height).data;
+
+        // Sample at target Y (slightly lowered)
+        const centerY = Math.floor((targetY * height) / 100);
+        const rawX = Math.floor((rawKnee.x * width) / 100);
+
+        // Strict narrow search range: strictly within stance knee radius (max 3.5% of frame width)
+        // This guarantees we stay strictly within the stance leg and never cross the gap to the floating leg!
+        const maxSearch = Math.floor(width * 0.035);
+        const minStep = Math.max(1, Math.floor(width * 0.008));
+
+        let detectedEdgeX = -1;
+        let maxGrad = 0;
+
+        if (isLeftStance) {
+            // Search slightly to the left (-X) for inner contour of left knee
+            for (let dist = minStep; dist <= maxSearch; dist++) {
+                const px = rawX - dist;
+                if (px < 2) break;
+                const idx = (centerY * width + px) * 4;
+                const prevIdx = (centerY * width + px + 1) * 4;
+                const grad = Math.abs(imgData[idx] - imgData[prevIdx]) +
+                             Math.abs(imgData[idx + 1] - imgData[prevIdx + 1]) +
+                             Math.abs(imgData[idx + 2] - imgData[prevIdx + 2]);
+                if (grad > maxGrad && grad > 25) {
+                    maxGrad = grad;
+                    detectedEdgeX = px;
+                    // Stop early at the first clear inner edge of the stance leg
+                    break;
+                }
+            }
+        } else {
+            // Search slightly to the right (+X) for inner contour of right knee
+            for (let dist = minStep; dist <= maxSearch; dist++) {
+                const px = rawX + dist;
+                if (px >= width - 2) break;
+                const idx = (centerY * width + px) * 4;
+                const prevIdx = (centerY * width + px - 1) * 4;
+                const grad = Math.abs(imgData[idx] - imgData[prevIdx]) +
+                             Math.abs(imgData[idx + 1] - imgData[prevIdx + 1]) +
+                             Math.abs(imgData[idx + 2] - imgData[prevIdx + 2]);
+                if (grad > maxGrad && grad > 25) {
+                    maxGrad = grad;
+                    detectedEdgeX = px;
+                    // Stop early at the first clear inner edge of the stance leg
+                    break;
+                }
+            }
+        }
+
+        if (detectedEdgeX !== -1) {
+            const detectedPctX = (detectedEdgeX / width) * 100;
+            // Place landmark right at the detected knee contour/center (tight clamp within ±2.5% of rawKnee)
+            const clampedX = Math.max(rawKnee.x - 2.5, Math.min(rawKnee.x + 2.5, detectedPctX));
+            return { x: Number(clampedX.toFixed(2)), y: Number(targetY.toFixed(2)) };
+        }
+    } catch {
+        // Fallback below
+    }
+
+    return { x: Number(fallbackX.toFixed(2)), y: Number(targetY.toFixed(2)) };
+}
+
+
+
 export default function SmartPostureScanner({
     athleteId,
     athleteGender,
@@ -319,10 +553,12 @@ export default function SmartPostureScanner({
     const [analysisTab, setAnalysisTab] = useState<'list' | 'visual'>('list');
 
     // Multi-step cache to retain each step's photo and results across transitions
-    const [stepCache, setStepCache] = useState<Record<ViewType, StepCacheItem>>({
+    const [stepCache, setStepCache] = useState<Record<string, StepCacheItem>>({
         'Anterior View': { imageFile: null, imagePreview: null, selectedGalleryPhoto: null, landmarks: [], scanResults: null, checkedResults: [], showGoniometer: false },
         'Lateral View': { imageFile: null, imagePreview: null, selectedGalleryPhoto: null, landmarks: [], scanResults: null, checkedResults: [], showGoniometer: false },
         'Posterior View': { imageFile: null, imagePreview: null, selectedGalleryPhoto: null, landmarks: [], scanResults: null, checkedResults: [], showGoniometer: false },
+        'Single Leg Kanan': { imageFile: null, imagePreview: null, selectedGalleryPhoto: null, landmarks: [], scanResults: null, checkedResults: [], showGoniometer: false },
+        'Single Leg Kiri': { imageFile: null, imagePreview: null, selectedGalleryPhoto: null, landmarks: [], scanResults: null, checkedResults: [], showGoniometer: false },
         'Single Leg': { imageFile: null, imagePreview: null, selectedGalleryPhoto: null, landmarks: [], scanResults: null, checkedResults: [], showGoniometer: false },
     });
 
@@ -357,7 +593,7 @@ export default function SmartPostureScanner({
                         const preview = item.imagePath.startsWith('/') || item.imagePath.startsWith('http') || item.imagePath.startsWith('blob:') || item.imagePath.startsWith('data:')
                             ? item.imagePath
                             : `/storage/${item.imagePath}`;
-                        nextCache[viewKey] = {
+                        const cacheEntry = {
                             imageFile: null,
                             imagePreview: preview,
                             selectedGalleryPhoto: item.imagePath,
@@ -366,13 +602,18 @@ export default function SmartPostureScanner({
                             checkedResults: [],
                             showGoniometer: Boolean(item.showGoniometer ?? (item.landmarks && item.landmarks.length > 0)),
                         };
+                        nextCache[viewKey] = cacheEntry;
+                        // Backward compatibility: If legacy 'Single Leg' exists, map to 'Single Leg Kanan' if not provided
+                        if (viewKey === 'Single Leg' && !initialStepData['Single Leg Kanan']) {
+                            nextCache['Single Leg Kanan'] = cacheEntry;
+                        }
                     }
                 });
                 return nextCache;
             });
 
             // If current view has initial data, load it immediately
-            const initialCurrent = initialStepData[selectedView];
+            const initialCurrent = initialStepData[selectedView] || (selectedView === 'Single Leg Kanan' ? initialStepData['Single Leg'] : undefined);
             if (initialCurrent && initialCurrent.imagePath) {
                 const preview = initialCurrent.imagePath.startsWith('/') || initialCurrent.imagePath.startsWith('http') || initialCurrent.imagePath.startsWith('blob:') || initialCurrent.imagePath.startsWith('data:')
                     ? initialCurrent.imagePath
@@ -558,12 +799,34 @@ export default function SmartPostureScanner({
                 { id: 'r_calcaneus', name: 'Right Calcaneus (Heel)', x: 58, y: 92, color: '#ef4444' },
             ];
         }
-        // Single Leg
+        // Single Leg Kanan: Right leg stance (viewer's left), Left leg floating (viewer's right)
+        if (view === 'Single Leg Kanan') {
+            return [
+                { id: 'st_asis', name: 'Stance ASIS (Kanan)', x: 44, y: 40, color: '#ef4444' },
+                { id: 'fl_asis', name: 'Floating ASIS (Kiri)', x: 56, y: 42, color: '#ef4444' },
+                { id: 'st_knee', name: 'Stance Knee (Kanan)', x: 45.5, y: 69, color: '#ef4444' },
+                { id: 'st_ankle', name: 'Stance Ankle (Kanan)', x: 44, y: 88, color: '#10b981' },
+                { id: 'l_shoulder', name: 'Left Shoulder', x: 58, y: 26, color: '#ef4444' },
+                { id: 'r_shoulder', name: 'Right Shoulder', x: 42, y: 26, color: '#ef4444' },
+            ];
+        }
+        // Single Leg Kiri: Left leg stance (viewer's right), Right leg floating (viewer's left)
+        if (view === 'Single Leg Kiri') {
+            return [
+                { id: 'st_asis', name: 'Stance ASIS (Kiri)', x: 56, y: 40, color: '#ef4444' },
+                { id: 'fl_asis', name: 'Floating ASIS (Kanan)', x: 44, y: 42, color: '#ef4444' },
+                { id: 'st_knee', name: 'Stance Knee (Kiri)', x: 54.5, y: 69, color: '#ef4444' },
+                { id: 'st_ankle', name: 'Stance Ankle (Kiri)', x: 56, y: 88, color: '#10b981' },
+                { id: 'l_shoulder', name: 'Left Shoulder', x: 58, y: 26, color: '#ef4444' },
+                { id: 'r_shoulder', name: 'Right Shoulder', x: 42, y: 26, color: '#ef4444' },
+            ];
+        }
+        // Fallback Single Leg
         return [
-            { id: 'st_asis', name: 'Stance ASIS', x: 46, y: 40, color: '#ef4444' },
+            { id: 'st_asis', name: 'Stance ASIS', x: 45, y: 40, color: '#ef4444' },
             { id: 'fl_asis', name: 'Floating ASIS', x: 55, y: 42, color: '#ef4444' },
-            { id: 'st_knee', name: 'Stance Knee', x: 46, y: 69, color: '#ef4444' },
-            { id: 'st_ankle', name: 'Stance Ankle', x: 46, y: 88, color: '#10b981' },
+            { id: 'st_knee', name: 'Stance Knee', x: 46.5, y: 69, color: '#ef4444' },
+            { id: 'st_ankle', name: 'Stance Ankle', x: 45, y: 88, color: '#10b981' },
             { id: 'l_shoulder', name: 'Left Shoulder', x: 42, y: 26, color: '#ef4444' },
             { id: 'r_shoulder', name: 'Right Shoulder', x: 58, y: 26, color: '#ef4444' },
         ];
@@ -1264,7 +1527,7 @@ export default function SmartPostureScanner({
                     }
                 }
             } else {
-                // Single Leg
+                // Single Leg (General, Single Leg Kanan, Single Leg Kiri)
                 const stAsis = findPin(['stance asis', 'st_asis', 'stance hip', 'asis tumpu']);
                 const flAsis = findPin(['floating asis', 'fl_asis', 'floating hip', 'asis bebas']);
                 const stKnee = findPin(['stance knee', 'st_knee', 'lutut tumpu']);
@@ -1272,9 +1535,25 @@ export default function SmartPostureScanner({
                 const lShoulder = findPin(['left shoulder', 'l_shoulder', 'bahu kiri']);
                 const rShoulder = findPin(['right shoulder', 'r_shoulder', 'bahu kanan']);
 
+                // Determine stance leg orientation: if view is explicitly Kanan, it's person's Right leg.
+                // If explicitly Kiri, it's person's Left leg. Otherwise infer from pin x positions.
+                const isRightStance = viewCategory === 'Single Leg Kanan'
+                    ? true
+                    : viewCategory === 'Single Leg Kiri'
+                    ? false
+                    : (!flAsis || !stAsis ? true : stAsis.x < flAsis.x);
+
+                // Helper to match compensation prioritizing exact specific viewCategory (Single Leg Kanan vs Single Leg Kiri)
+                const matchSingleLegComp = (pred: (c: typeof availableCompensations[0]) => boolean) =>
+                    availableCompensations.find((c) => c.category === viewCategory && pred(c)) ||
+                    availableCompensations.find(
+                        (c) =>
+                            (c.category === 'Single Leg' || c.category.includes('Single Leg')) &&
+                            pred(c)
+                    );
+
                 // 1. Pelvis / LPHC Deviations: Hip Drop (Trendelenburg) vs Hip Hike
                 if (stAsis && flAsis) {
-                    const isRightStance = stAsis.x < flAsis.x;
                     const pelvicWidth = Math.max(5, Math.abs(flAsis.x - stAsis.x));
                     // If floating ASIS drops below stance ASIS (greater Y in screen coords)
                     const pelvicDropDiff = flAsis.y - stAsis.y;
@@ -1282,10 +1561,8 @@ export default function SmartPostureScanner({
 
                     // Clinical tolerance threshold: requires significant tilt >= 4.5°
                     if (pelvicTiltAngle >= 4.5) {
-                        const comp = availableCompensations.find(
-                            (c) =>
-                                c.category === 'Single Leg' &&
-                                (c.name.toLowerCase().includes('hip drop') || c.name.toLowerCase().includes('drops'))
+                        const comp = matchSingleLegComp(
+                            (c) => c.name.toLowerCase().includes('hip drop') || c.name.toLowerCase().includes('drops')
                         );
                         if (comp) {
                             const deg = pelvicTiltAngle.toFixed(1);
@@ -1304,10 +1581,8 @@ export default function SmartPostureScanner({
                             });
                         }
                     } else if (pelvicTiltAngle <= -4.5) {
-                        const comp = availableCompensations.find(
-                            (c) =>
-                                c.category === 'Single Leg' &&
-                                (c.name.toLowerCase().includes('hip hike') || c.name.toLowerCase().includes('hikes'))
+                        const comp = matchSingleLegComp(
+                            (c) => c.name.toLowerCase().includes('hip hike') || c.name.toLowerCase().includes('hikes')
                         );
                         if (comp) {
                             const deg = Math.abs(pelvicTiltAngle).toFixed(1);
@@ -1330,9 +1605,6 @@ export default function SmartPostureScanner({
 
                 // 2. Knee Deviation: Knee Moves Inward (Dynamic Valgus)
                 if (stKnee && stAnkle && stAsis) {
-                    // Stance leg: if stAsis is on viewer's left (smaller X), it is person's RIGHT leg. Medial is +X (moving right towards body midline).
-                    // If stAsis is on viewer's right (larger X), it is person's LEFT leg. Medial is -X (moving left towards body midline).
-                    const isRightStance = !flAsis || stAsis.x < flAsis.x;
                     const legHeight = Math.max(1, stAnkle.y - stAsis.y);
                     const t = (stKnee.y - stAsis.y) / legHeight;
                     const expectedX = stAsis.x + t * (stAnkle.x - stAsis.x);
@@ -1342,10 +1614,11 @@ export default function SmartPostureScanner({
 
                     // Balanced clinical tolerance: requires noticeable medial inward collapse (>= 1.5% shift & >= 3.0° valgus)
                     if (medialShift >= 1.5 && valgusDeg >= 3.0) {
-                        const comp = availableCompensations.find(
+                        const comp = matchSingleLegComp(
                             (c) =>
-                                c.category === 'Single Leg' &&
-                                (c.name.toLowerCase().includes('valgus') || c.name.toLowerCase().includes('inward') || c.name.toLowerCase().includes('knee'))
+                                c.name.toLowerCase().includes('valgus') ||
+                                c.name.toLowerCase().includes('inward') ||
+                                c.name.toLowerCase().includes('knee')
                         );
                         if (comp) {
                             const deg = Math.max(3.0, valgusDeg).toFixed(1);
@@ -1355,7 +1628,7 @@ export default function SmartPostureScanner({
                                 checkpoint: comp.checkpoint || 'Knee',
                                 confidence: 95,
                                 severity: Number(deg) > 7 ? 'Severe' : 'Moderate',
-                                side: isRightStance ? 'Right Stance' : 'Left Stance',
+                                side: isRightStance ? 'Kaki Kanan (Right Stance)' : 'Kaki Kiri (Left Stance)',
                                 angle_metric: `Dynamic Knee Inward ${deg}°`,
                                 clinical_rationale: `Lutut kaki tumpu kolaps bergeser ke arah medial/dalam (Knee Moves Inward / Dynamic Valgus). Mengindikasikan defisit kekuatan gluteus medius/maximus & VMO serta overaktivitas adductor complex, TFL, dan biceps femoris.`,
                                 overactive_muscles: comp.overactive_muscles,
@@ -1368,7 +1641,6 @@ export default function SmartPostureScanner({
 
                 // 3. Trunk / Torso Deviations: Inward vs Outward Trunk Rotation
                 if (lShoulder && rShoulder && stAsis) {
-                    const isRightStance = !flAsis || stAsis.x < (flAsis?.x ?? 50);
                     const shoulderSpanX = Math.max(5, Math.abs(rShoulder.x - lShoulder.x));
                     // Directional slope: right shoulder (viewer's left) vs left shoulder (viewer's right)
                     const shoulderDropY = lShoulder.y - rShoulder.y;
@@ -1378,8 +1650,8 @@ export default function SmartPostureScanner({
                     if (isRightStance) {
                         // Right stance leg (viewer's left)
                         if (shoulderAngle >= 4.5) {
-                            const comp = availableCompensations.find(
-                                (c) => c.category === 'Single Leg' && c.name.toLowerCase().includes('inward') && c.name.toLowerCase().includes('trunk')
+                            const comp = matchSingleLegComp(
+                                (c) => c.name.toLowerCase().includes('inward') && c.name.toLowerCase().includes('trunk')
                             );
                             if (comp) {
                                 detected.push({
@@ -1397,8 +1669,8 @@ export default function SmartPostureScanner({
                                 });
                             }
                         } else if (shoulderAngle <= -4.5) {
-                            const comp = availableCompensations.find(
-                                (c) => c.category === 'Single Leg' && c.name.toLowerCase().includes('outward') && c.name.toLowerCase().includes('trunk')
+                            const comp = matchSingleLegComp(
+                                (c) => c.name.toLowerCase().includes('outward') && c.name.toLowerCase().includes('trunk')
                             );
                             if (comp) {
                                 detected.push({
@@ -1419,8 +1691,8 @@ export default function SmartPostureScanner({
                     } else {
                         // Left stance leg (viewer's right)
                         if (shoulderAngle <= -4.5) {
-                            const comp = availableCompensations.find(
-                                (c) => c.category === 'Single Leg' && c.name.toLowerCase().includes('inward') && c.name.toLowerCase().includes('trunk')
+                            const comp = matchSingleLegComp(
+                                (c) => c.name.toLowerCase().includes('inward') && c.name.toLowerCase().includes('trunk')
                             );
                             if (comp) {
                                 detected.push({
@@ -1438,8 +1710,8 @@ export default function SmartPostureScanner({
                                 });
                             }
                         } else if (shoulderAngle >= 4.5) {
-                            const comp = availableCompensations.find(
-                                (c) => c.category === 'Single Leg' && c.name.toLowerCase().includes('outward') && c.name.toLowerCase().includes('trunk')
+                            const comp = matchSingleLegComp(
+                                (c) => c.name.toLowerCase().includes('outward') && c.name.toLowerCase().includes('trunk')
                             );
                             if (comp) {
                                 detected.push({
@@ -1551,16 +1823,23 @@ export default function SmartPostureScanner({
                 const isSingleLegPose = Math.abs(leftFootMaxY - rightFootMaxY) > 0.04;
 
                 if (isSingleLegPose && selectedView === 'Anterior View') {
-                    activeViewToUse = 'Single Leg';
-                    setSelectedView('Single Leg');
+                    const isLeftStanceAuto = leftFootMaxY > rightFootMaxY || (Math.abs(leftFootMaxY - rightFootMaxY) < 0.02 && (mp[25]?.y ?? 0) > (mp[26]?.y ?? 0));
+                    activeViewToUse = isLeftStanceAuto ? 'Single Leg Kiri' : 'Single Leg Kanan';
+                    setSelectedView(activeViewToUse);
                 }
 
-                if (activeViewToUse === 'Single Leg' || isSingleLegPose) {
+                const isSingleLegTarget = activeViewToUse === 'Single Leg Kanan' || activeViewToUse === 'Single Leg Kiri' || activeViewToUse === 'Single Leg' || isSingleLegPose;
+
+                if (isSingleLegTarget) {
                     // Stance leg touches the floor (largest Y in screen coords)
                     // Lifted / floating leg is held up in the air (smaller Y)
                     const leftKneeY = mp[25]?.y ?? 0;
                     const rightKneeY = mp[26]?.y ?? 0;
-                    const isLeftStance = leftFootMaxY > rightFootMaxY || (Math.abs(leftFootMaxY - rightFootMaxY) < 0.02 && leftKneeY > rightKneeY);
+                    const isLeftStance = activeViewToUse === 'Single Leg Kiri'
+                        ? true
+                        : activeViewToUse === 'Single Leg Kanan'
+                        ? false
+                        : (leftFootMaxY > rightFootMaxY || (Math.abs(leftFootMaxY - rightFootMaxY) < 0.02 && leftKneeY > rightKneeY));
 
                     const stIdx = isLeftStance ? 27 : 28;
                     const flIdx = isLeftStance ? 28 : 27;
@@ -1600,11 +1879,18 @@ export default function SmartPostureScanner({
                         flAsisX = (flWrist.x * 0.50 + (flAsisX / 100) * 0.50) * 100;
                     }
 
+                    const kneeRawPt = { x: mp[stKneeIdx].x * 100, y: mp[stKneeIdx].y * 100 };
+                    const centeredKnee = detectSingleLegKneePosition(
+                        imgElementRef.current,
+                        kneeRawPt,
+                        isLeftStance
+                    );
+
                     mappedPins = [
-                        { id: 'st_asis', name: 'Stance ASIS', x: stAsisX, y: stAsisY * 100, color: '#ef4444' },
-                        { id: 'fl_asis', name: 'Floating ASIS', x: flAsisX, y: flAsisY * 100, color: '#ef4444' },
-                        { id: 'st_knee', name: 'Stance Knee', x: mp[stKneeIdx].x * 100, y: mp[stKneeIdx].y * 100, color: '#ef4444' },
-                        { id: 'st_ankle', name: 'Stance Ankle', x: mp[stIdx].x * 100, y: mp[stIdx].y * 100, color: '#10b981' },
+                        { id: 'st_asis', name: isLeftStance ? 'Stance ASIS (Kiri)' : 'Stance ASIS (Kanan)', x: stAsisX, y: stAsisY * 100, color: '#ef4444' },
+                        { id: 'fl_asis', name: isLeftStance ? 'Floating ASIS (Kanan)' : 'Floating ASIS (Kiri)', x: flAsisX, y: flAsisY * 100, color: '#ef4444' },
+                        { id: 'st_knee', name: isLeftStance ? 'Stance Knee (Kiri)' : 'Stance Knee (Kanan)', x: centeredKnee.x, y: centeredKnee.y, color: '#ef4444' },
+                        { id: 'st_ankle', name: isLeftStance ? 'Stance Ankle (Kiri)' : 'Stance Ankle (Kanan)', x: mp[stIdx].x * 100, y: mp[stIdx].y * 100, color: '#10b981' },
                         { id: 'l_shoulder', name: 'Left Shoulder', x: mp[11].x * 100, y: mp[11].y * 100, color: '#ef4444' },
                         { id: 'r_shoulder', name: 'Right Shoulder', x: mp[12].x * 100, y: mp[12].y * 100, color: '#ef4444' },
                     ];
@@ -1715,11 +2001,18 @@ export default function SmartPostureScanner({
                     const lAsisX = (midHipX + (mp[23].x - midHipX) * 1.35) * 100;
                     const rAsisX = (midHipX + (mp[24].x - midHipX) * 1.35) * 100;
 
+                    const lKneeRawPt = { x: mp[25].x * 100, y: mp[25].y * 100 };
+                    const rKneeRawPt = { x: mp[26].x * 100, y: mp[26].y * 100 };
+                    const lLegHeight = Math.abs(mp[27].y - mp[25].y) * 100 || 30;
+                    const rLegHeight = Math.abs(mp[28].y - mp[26].y) * 100 || 30;
+                    const lCenteredKnee = detectKneeCenterAnterior(imgElementRef.current, lKneeRawPt, true, lLegHeight);
+                    const rCenteredKnee = detectKneeCenterAnterior(imgElementRef.current, rKneeRawPt, false, rLegHeight);
+
                     mappedPins = [
                         { id: 'l_asis', name: 'Left ASIS', x: lAsisX, y: lAsisY, color: '#38bdf8' },
                         { id: 'r_asis', name: 'Right ASIS', x: rAsisX, y: rAsisY, color: '#38bdf8' },
-                        { id: 'l_knee', name: 'Left Knee', x: mp[25].x * 100, y: mp[25].y * 100, color: '#ef4444' },
-                        { id: 'r_knee', name: 'Right Knee', x: mp[26].x * 100, y: mp[26].y * 100, color: '#ef4444' },
+                        { id: 'l_knee', name: 'Left Knee', x: lCenteredKnee.x, y: lCenteredKnee.y, color: '#ef4444' },
+                        { id: 'r_knee', name: 'Right Knee', x: rCenteredKnee.x, y: rCenteredKnee.y, color: '#ef4444' },
                         { id: 'l_ankle', name: 'Left Ankle', x: mp[27].x * 100, y: mp[27].y * 100, color: '#10b981' },
                         { id: 'r_ankle', name: 'Right Ankle', x: mp[28].x * 100, y: mp[28].y * 100, color: '#10b981' },
                         { id: 'l_toe', name: 'Left Toe', x: mp[31].x * 100, y: mp[31].y * 100, color: '#ef4444' },
@@ -1883,8 +2176,8 @@ export default function SmartPostureScanner({
                 </button>
             </div>
 
-            {/* Sleek Segmented Stepper Bar (4 Sudut Pandang) */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 p-1 bg-slate-100/80 dark:bg-zinc-900/60 rounded-lg border border-slate-200/80 dark:border-zinc-800">
+            {/* Sleek Segmented Stepper Bar (5 Sudut Pandang) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1 bg-slate-100/80 dark:bg-zinc-900/60 rounded-lg border border-slate-200/80 dark:border-zinc-800">
                 {ASSESSMENT_STEPS.map((step, idx) => {
                     const isActive = selectedView === step.view;
                     const cached = stepCache[step.view];
@@ -2441,7 +2734,7 @@ export default function SmartPostureScanner({
                                                 </>
                                             )}
 
-                                            {selectedView === 'Single Leg' && (
+                                            {(selectedView === 'Single Leg' || selectedView === 'Single Leg Kanan' || selectedView === 'Single Leg Kiri') && (
                                                 <>
                                                     {/* --- IDEAL REFERENCE LINES (Green Dashed) --- */}
                                                     {/* 1. Ideal Stance Leg Alignment (ASIS directly to Ankle straight) */}
@@ -3171,7 +3464,7 @@ export default function SmartPostureScanner({
                         </div>
 
                         {/* View selector in modal */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                             {ASSESSMENT_STEPS.map((step) => (
                                 <button
                                     key={step.view}
@@ -3199,7 +3492,7 @@ export default function SmartPostureScanner({
 
                         <div className="p-3 rounded-md bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-600 dark:text-zinc-300 space-y-1.5">
                             <p className="font-semibold text-slate-800 dark:text-slate-200">
-                                Keterangan Garis Biomekanika PMA / NASM:
+                                Keterangan Garis Biomekanika DPA / NASM:
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                                 <div className="flex items-start gap-1.5">

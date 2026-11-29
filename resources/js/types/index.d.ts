@@ -38,7 +38,7 @@ export interface Athlete {
 
 export interface DpaCompensation {
     id: number;
-    category: string; // 'Anterior View' | 'Lateral View' | 'Posterior View' | 'Single Leg'
+    category: string; // 'Anterior View' | 'Lateral View' | 'Posterior View' | 'Single Leg' | 'Single Leg Kanan' | 'Single Leg Kiri'
     name: string;
     slug?: string;
     checkpoint?: string;

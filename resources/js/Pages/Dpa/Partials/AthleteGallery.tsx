@@ -290,7 +290,7 @@ export default function AthleteGallery({
                         </div>
                         <h4 className="text-slate-800 dark:text-zinc-200 font-bold text-xs sm:text-sm">Belum Ada Riwayat Foto Hasil Tes</h4>
                         <p className="text-[11px] text-slate-400 max-w-sm leading-relaxed">
-                            Foto hasil asesmen (Anterior, Lateral, Posterior, Single Leg) akan otomatis tercatat dan tersimpan di sini saat Anda mengunggah foto pada <strong>Smart Posture Scanner</strong> di tab <strong>Input Evaluasi</strong>.
+                            Foto hasil asesmen (Anterior, Lateral, Posterior, Single Leg Kanan & Kiri) akan otomatis tercatat dan tersimpan di sini saat Anda mengunggah foto pada <strong>Smart Posture Scanner</strong> di tab <strong>Form Asesmen Baru</strong>.
                         </p>
                     </div>
                 ) : (
@@ -307,7 +307,7 @@ export default function AthleteGallery({
                                 >
                                     <img 
                                         src={getPhotoUrl(item.image_path)} 
-                                        alt="Postur PMA" 
+                                        alt="Postur DPA" 
                                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
                                         loading="lazy" 
                                     />
@@ -564,7 +564,7 @@ export default function AthleteGallery({
                                         </div>
                                         <div className="flex items-center justify-between text-xs">
                                             <span className="text-slate-500 dark:text-slate-400">Modul Analisis</span>
-                                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">Postural & Movement (PMA)</span>
+                                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">Dynamic Postural Assessment (DPA)</span>
                                         </div>
                                         <div className="flex items-center justify-between text-xs">
                                             <span className="text-slate-500 dark:text-slate-400">Status Anotasi</span>
@@ -658,7 +658,7 @@ export default function AthleteGallery({
                             {/* Area Preview Foto Sekarang / Baru */}
                             <div>
                                 <label className="text-[11px] font-semibold text-slate-700 dark:text-zinc-200 mb-1.5 block">
-                                    Gambar Postur PMA
+                                    Gambar Postur DPA
                                 </label>
                                 
                                 <div className="p-2.5 bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/90 dark:border-zinc-800 rounded-lg space-y-2">
@@ -784,7 +784,7 @@ export default function AthleteGallery({
                             <div>
                                 <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
                                     <ImagePlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                    <span>Upload Foto Postur PMA</span>
+                                    <span>Upload Foto Postur DPA</span>
                                 </h3>
                                 <p className="text-[10.5px] text-slate-400 font-medium mt-0.5">
                                     Pilih foto postur atlet (Overhead Squat, Single Leg, dll) dan sertakan analisis.

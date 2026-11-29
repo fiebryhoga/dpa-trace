@@ -625,7 +625,7 @@ export default function CompensationForm({
 
     return (
         <AuthenticatedLayout>
-            <Head title={isEdit ? `Edit Kompensasi - ${data.name} - Athlete PMA` : 'Tambah Kompensasi PMA - Athlete PMA'} />
+            <Head title={isEdit ? `Edit Kompensasi - ${data.name} - Athlete DPA` : 'Tambah Kompensasi DPA - Athlete DPA'} />
 
             <div className="space-y-4 pb-12 w-full">
                 {/* ─── PAGE HEADER ─── */}
@@ -640,7 +640,7 @@ export default function CompensationForm({
                             </>
                         ) : (
                             <>
-                                Tambah Master <span className="text-emerald-600 dark:text-emerald-400">Kompensasi PMA</span>
+                                Tambah Master <span className="text-emerald-600 dark:text-emerald-400">Kompensasi DPA</span>
                             </>
                         )
                     }
@@ -691,7 +691,9 @@ export default function CompensationForm({
                                         <option value="Posterior View">Posterior View</option>
                                         <option value="Lateral View">Lateral View</option>
                                         <option value="Anterior View">Anterior View</option>
-                                        <option value="Single Leg">Single Leg</option>
+                                        <option value="Single Leg">Single Leg (Umum)</option>
+                                        <option value="Single Leg Kanan">Single Leg Kanan</option>
+                                        <option value="Single Leg Kiri">Single Leg Kiri</option>
                                     </select>
                                     {errors.category && <p className="text-[10px] text-rose-500">{errors.category}</p>}
                                 </div>

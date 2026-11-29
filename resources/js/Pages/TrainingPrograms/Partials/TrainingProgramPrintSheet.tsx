@@ -11,10 +11,11 @@ import {
 } from '@react-pdf/renderer';
 import { TrainingProgram, TrainingProgramItem } from '@/types';
 
-// Strict Monochrome / Neutral / Black Theme (No green)
 const C = {
     black: '#09090b',
     dark: '#18181b',
+    brandGreen: '#047857',
+    brandGreenDark: '#064e3b',
     darkMuted: '#27272a',
     slate700: '#334155',
     slate500: '#64748b',
@@ -30,7 +31,7 @@ const C = {
 const s = StyleSheet.create({
     page: {
         paddingTop: 18,
-        paddingBottom: 22,
+        paddingBottom: 38,
         paddingHorizontal: 22,
         fontFamily: 'Helvetica',
         fontSize: 9,
@@ -38,53 +39,87 @@ const s = StyleSheet.create({
         backgroundColor: C.white,
     },
 
-    // ─── Header Section ───
+    // ─── Header Section (DPA Logo Kiri, Teks Tengah, Olympus Logo Kanan) ───
     headerContainer: {
-        marginBottom: 10,
+        marginBottom: 8,
     },
-    headerTopRow: {
+    headerRow: {
         flexDirection: 'row',
+        alignItems: 'center',
         justifyContent: 'space-between',
+        paddingBottom: 4,
+    },
+    headerLogoLeftBox: {
+        width: 70,
+        height: 36,
+        justifyContent: 'center',
         alignItems: 'flex-start',
-        marginBottom: 6,
+    },
+    headerLogoLeft: {
+        width: 70,
+        height: 35,
+        objectFit: 'contain',
+    },
+    headerCenterBlock: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 8,
     },
     headerBrandText: {
-        fontSize: 7.5,
+        fontSize: 6.8,
         fontFamily: 'Helvetica-Bold',
         color: C.slate500,
         textTransform: 'uppercase',
-        letterSpacing: 0.8,
-        marginBottom: 2,
+        letterSpacing: 0.6,
+        textAlign: 'center',
     },
     headerTitle: {
-        fontSize: 16,
+        fontSize: 12.5,
         fontFamily: 'Helvetica-Bold',
         color: C.black,
         textTransform: 'uppercase',
         letterSpacing: -0.2,
-        marginBottom: 2,
+        textAlign: 'center',
+        marginTop: 1.5,
+    },
+    headerSubText: {
+        fontSize: 6.5,
+        color: C.slate500,
+        textAlign: 'center',
+        marginTop: 1,
+    },
+    headerLogoRightBox: {
+        width: 70,
+        height: 36,
+        justifyContent: 'center',
+        alignItems: 'flex-end',
+    },
+    headerLogoRight: {
+        width: 34,
+        height: 34,
+        objectFit: 'contain',
     },
     headerDivider: {
         height: 1.5,
-        backgroundColor: C.black,
-        marginTop: 6,
+        backgroundColor: C.brandGreen,
+        marginTop: 4,
         marginBottom: 8,
     },
 
     // ─── Phase Section ───
     phaseContainer: {
         marginBottom: 10,
-        border: `1pt solid ${C.slate300}`,
-        borderRadius: 2,
-        overflow: 'hidden',
     },
     phaseHeaderBar: {
-        backgroundColor: C.dark,
+        backgroundColor: C.brandGreen,
         paddingHorizontal: 10,
-        paddingVertical: 5,
+        paddingVertical: 5.5,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        borderRadius: 3,
+        marginBottom: 6,
     },
     phaseTitleText: {
         fontSize: 9.5,
@@ -94,41 +129,41 @@ const s = StyleSheet.create({
         letterSpacing: 0.3,
     },
     phaseCountBadge: {
-        fontSize: 7.5,
+        fontSize: 8,
         fontFamily: 'Helvetica-Bold',
-        color: C.black,
-        backgroundColor: C.white,
-        paddingHorizontal: 6,
-        paddingVertical: 1.5,
-        borderRadius: 2,
+        color: C.white,
+        letterSpacing: 0.3,
     },
 
     // ─── Exercise Card / Row ───
     exerciseCard: {
         flexDirection: 'row',
-        padding: 8,
-        borderBottom: `1pt solid ${C.border}`,
+        padding: 6.5,
+        border: `0.75pt solid ${C.slate300}`,
+        borderRadius: 3,
         backgroundColor: C.white,
-        minHeight: 85,
+        marginBottom: 5,
     },
     exerciseCardLast: {
         flexDirection: 'row',
-        padding: 8,
+        padding: 6.5,
+        border: `0.75pt solid ${C.slate300}`,
+        borderRadius: 3,
         backgroundColor: C.white,
-        minHeight: 85,
+        marginBottom: 0,
     },
 
     // ─── Visual Thumbnail Column (Left) ───
     thumbWrapper: {
-        width: 100,
-        height: 72,
+        width: 80,
+        height: 56,
         backgroundColor: C.bgLight,
         border: `0.75pt solid ${C.slate300}`,
         borderRadius: 2,
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
-        marginRight: 10,
+        marginRight: 8,
         alignSelf: 'center',
     },
     thumbImage: {
@@ -147,7 +182,7 @@ const s = StyleSheet.create({
     infoCol: {
         flex: 1,
         justifyContent: 'space-between',
-        paddingRight: 10,
+        paddingRight: 8,
     },
     exerciseNameRow: {
         flexDirection: 'row',
@@ -156,22 +191,16 @@ const s = StyleSheet.create({
         marginBottom: 2,
     },
     exerciseNameText: {
-        fontSize: 10.5,
+        fontSize: 10,
         fontFamily: 'Helvetica-Bold',
         color: C.black,
     },
-    targetMuscleTag: {
-        alignSelf: 'flex-start',
-        backgroundColor: C.bgMuted,
-        border: `0.5pt solid ${C.slate300}`,
-        borderRadius: 2,
-        paddingHorizontal: 5,
-        paddingVertical: 1.5,
+    targetMuscleText: {
         fontSize: 7.5,
         fontFamily: 'Helvetica-Bold',
-        color: C.slate700,
+        color: C.slate500,
         marginTop: 2,
-        marginBottom: 4,
+        marginBottom: 2,
     },
     cuesBox: {
         backgroundColor: C.bgLight,
@@ -179,23 +208,23 @@ const s = StyleSheet.create({
         paddingHorizontal: 6,
         paddingVertical: 3,
         borderRadius: 1,
-        marginTop: 3,
-        marginBottom: 3,
+        marginTop: 2,
+        marginBottom: 2,
     },
     cuesLabel: {
-        fontSize: 7,
+        fontSize: 6.5,
         fontFamily: 'Helvetica-Bold',
         color: C.slate500,
         textTransform: 'uppercase',
     },
     cuesText: {
-        fontSize: 7.5,
+        fontSize: 7,
         color: C.dark,
         fontStyle: 'italic',
         lineHeight: 1.2,
     },
     videoLink: {
-        fontSize: 7.5,
+        fontSize: 7,
         fontFamily: 'Helvetica-Bold',
         color: C.black,
         textDecoration: 'underline',
@@ -204,44 +233,38 @@ const s = StyleSheet.create({
 
     // ─── Parameters Table (Right Column) ───
     paramCol: {
-        width: 210,
+        width: 160,
         justifyContent: 'center',
     },
     paramTable: {
-        border: `0.75pt solid ${C.borderDark}`,
+        border: `0.75pt solid ${C.brandGreen}`,
         borderRadius: 2,
         overflow: 'hidden',
     },
     paramHeaderRow: {
         flexDirection: 'row',
-        backgroundColor: C.dark,
-        paddingVertical: 3,
+        backgroundColor: C.brandGreen,
+        paddingVertical: 2.5,
     },
     paramHeaderCellSet: {
-        width: 38,
+        width: 32,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRight: `0.75pt solid ${C.slate700}`,
+        borderRight: `0.75pt solid ${C.brandGreenDark}`,
     },
     paramHeaderCellReps: {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRight: `0.75pt solid ${C.slate700}`,
+        borderRight: `0.75pt solid ${C.brandGreenDark}`,
     },
     paramHeaderCellRest: {
-        width: 48,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRight: `0.75pt solid ${C.slate700}`,
-    },
-    paramHeaderCellTempo: {
-        width: 52,
+        width: 46,
         alignItems: 'center',
         justifyContent: 'center',
     },
     paramHeaderText: {
-        fontSize: 7,
+        fontSize: 6.5,
         fontFamily: 'Helvetica-Bold',
         color: C.white,
         textTransform: 'uppercase',
@@ -257,8 +280,8 @@ const s = StyleSheet.create({
         backgroundColor: C.white,
     },
     paramCellSet: {
-        width: 38,
-        paddingVertical: 3,
+        width: 32,
+        paddingVertical: 2.5,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: C.bgMuted,
@@ -266,22 +289,15 @@ const s = StyleSheet.create({
     },
     paramCellReps: {
         flex: 1,
-        paddingVertical: 3,
-        paddingHorizontal: 4,
+        paddingVertical: 2.5,
+        paddingHorizontal: 3,
         alignItems: 'center',
         justifyContent: 'center',
         borderRight: `0.5pt solid ${C.border}`,
     },
     paramCellRest: {
-        width: 48,
-        paddingVertical: 3,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRight: `0.5pt solid ${C.border}`,
-    },
-    paramCellTempo: {
-        width: 52,
-        paddingVertical: 3,
+        width: 46,
+        paddingVertical: 2.5,
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -326,9 +342,20 @@ const s = StyleSheet.create({
 interface PrintSheetProps {
     program: TrainingProgram;
     exerciseImages?: Record<string, string>;
+    dpaLogoUrl?: string;
+    olympusLogoUrl?: string;
 }
 
-function TrainingProgramPdfDocument({ program, exerciseImages }: PrintSheetProps) {
+function TrainingProgramPdfDocument({
+    program,
+    exerciseImages,
+    dpaLogoUrl,
+    olympusLogoUrl,
+}: PrintSheetProps) {
+    const defaultDpaLogo = typeof window !== 'undefined' ? `${window.location.origin}/assets/images/dpa-logo.png` : '/assets/images/dpa-logo.png';
+    const defaultOlympusLogo = typeof window !== 'undefined' ? `${window.location.origin}/assets/images/olympus-logo.png` : '/assets/images/olympus-logo.png';
+    const dpaLogoSrc = dpaLogoUrl || defaultDpaLogo;
+    const olympusLogoSrc = olympusLogoUrl || defaultOlympusLogo;
     const athlete = program.athlete;
     const rawDate = program.start_date ? new Date(program.start_date) : new Date();
     const formattedDate = rawDate.toLocaleDateString('id-ID', {
@@ -364,25 +391,43 @@ function TrainingProgramPdfDocument({ program, exerciseImages }: PrintSheetProps
 
     return (
         <Document>
-            <Page size="A4" orientation="landscape" style={s.page} wrap>
-                {/* ─── Fixed Header (Clean Minimal Title) ─── */}
+            <Page size="A4" orientation="portrait" style={s.page} wrap>
+                {/* ─── Fixed Header (DPA Logo Kiri, Teks Tengah, Olympus Logo Kanan) ─── */}
                 <View style={s.headerContainer} fixed>
-                    <View style={s.headerTopRow}>
-                        <View style={{ flex: 1 }}>
+                    <View style={s.headerRow}>
+                        {/* Kiri: Logo DPA */}
+                        <View style={s.headerLogoLeftBox}>
+                            {dpaLogoSrc ? (
+                                <Image src={dpaLogoSrc} style={s.headerLogoLeft} />
+                            ) : null}
+                        </View>
+
+                        {/* Tengah: Teks Informasi Program & Institusi */}
+                        <View style={s.headerCenterBlock}>
                             <Text style={s.headerBrandText}>
-                                Sistem Informasi Terpadu • Lembar Latihan Atlet
+                                PKO UNESA x OLYMPUS TRAINING SURABAYA • LEMBAR LATIHAN ATLET
                             </Text>
                             <Text style={s.headerTitle}>
-                                {program.name || 'Program Korektif Postur'}
+                                {program.name || 'PROGRAM LATIHAN KOREKTIF POSTUR (DPA)'}
                             </Text>
+                            <Text style={s.headerSubText}>
+                                Rencana Intervensi 4 Fase Kontinu NASM • Inhibit, Lengthen, Activate, Integrate
+                            </Text>
+                        </View>
+
+                        {/* Kanan: Logo Olympus */}
+                        <View style={s.headerLogoRightBox}>
+                            {olympusLogoSrc ? (
+                                <Image src={olympusLogoSrc} style={s.headerLogoRight} />
+                            ) : null}
                         </View>
                     </View>
                     <View style={s.headerDivider} />
                 </View>
 
                 {/* ─── Phases Content ─── */}
-                {activePhases.map((phase) => (
-                    <View key={phase.key} style={s.phaseContainer} wrap={false}>
+                {activePhases.map((phase, phaseIdx) => (
+                    <View key={phase.key} style={s.phaseContainer} break={phaseIdx > 0}>
                         {/* Phase Header */}
                         <View style={s.phaseHeaderBar}>
                             <Text style={s.phaseTitleText}>{phase.title}</Text>
@@ -414,96 +459,86 @@ function TrainingProgramPdfDocument({ program, exerciseImages }: PrintSheetProps
                                 (item.exercise_id ? exerciseImages?.[`ex_${item.exercise_id}`] : undefined);
 
                             return (
-                                <View
-                                    key={item.id || idx}
-                                    style={isLast ? s.exerciseCardLast : s.exerciseCard}
-                                    wrap={false}
-                                >
-                                    {/* Column 1: Large Visual Preview (Only if image exists) */}
-                                    {imgSrc ? (
-                                        <View style={s.thumbWrapper}>
-                                            <Image src={imgSrc} style={s.thumbImage} />
-                                        </View>
-                                    ) : null}
+                                <View key={item.id || idx} wrap={false}>
+                                    <View style={isLast ? s.exerciseCardLast : s.exerciseCard}>
+                                        {/* Column 1: Large Visual Preview (Only if image exists) */}
+                                        {imgSrc ? (
+                                            <View style={s.thumbWrapper}>
+                                                <Image src={imgSrc} style={s.thumbImage} />
+                                            </View>
+                                        ) : null}
 
-                                    {/* Column 2: Exercise Details & Coaching Cues */}
-                                    <View style={s.infoCol}>
-                                        <View>
-                                            <Text style={s.exerciseNameText}>
-                                                {item.exercise_name}
-                                            </Text>
+                                        {/* Column 2: Exercise Details & Coaching Cues */}
+                                        <View style={s.infoCol}>
+                                            <View>
+                                                <Text style={s.exerciseNameText}>
+                                                    {item.exercise_name}
+                                                </Text>
 
-                                            {item.target_muscle && (
-                                                <View style={s.targetMuscleTag}>
-                                                    <Text>Target: {item.target_muscle}</Text>
-                                                </View>
-                                            )}
-
-                                            {item.coaching_cues && (
-                                                <View style={s.cuesBox}>
-                                                    <Text style={s.cuesLabel}>Catatan Pelatih:</Text>
-                                                    <Text style={s.cuesText}>
-                                                        "{item.coaching_cues}"
+                                                {item.target_muscle && (
+                                                    <Text style={s.targetMuscleText}>
+                                                        Target: {item.target_muscle}
                                                     </Text>
-                                                </View>
-                                            )}
-                                        </View>
+                                                )}
 
-                                        {videoUrl && (
-                                            <Link src={videoUrl} style={s.videoLink}>
-                                                Tonton Video Gerakan
-                                            </Link>
-                                        )}
-                                    </View>
-
-                                    {/* Column 3: Sets & Parameters Matrix */}
-                                    <View style={s.paramCol}>
-                                        <View style={s.paramTable}>
-                                            <View style={s.paramHeaderRow}>
-                                                <View style={s.paramHeaderCellSet}>
-                                                    <Text style={s.paramHeaderText}>SET</Text>
-                                                </View>
-                                                <View style={s.paramHeaderCellReps}>
-                                                    <Text style={s.paramHeaderText}>REPETISI / DURASI</Text>
-                                                </View>
-                                                <View style={s.paramHeaderCellRest}>
-                                                    <Text style={s.paramHeaderText}>REST</Text>
-                                                </View>
-                                                <View style={s.paramHeaderCellTempo}>
-                                                    <Text style={s.paramHeaderText}>TEMPO</Text>
-                                                </View>
+                                                {item.coaching_cues && (
+                                                    <View style={s.cuesBox}>
+                                                        <Text style={s.cuesLabel}>Catatan Pelatih:</Text>
+                                                        <Text style={s.cuesText}>
+                                                            "{item.coaching_cues}"
+                                                        </Text>
+                                                    </View>
+                                                )}
                                             </View>
 
-                                            {Array.from({ length: setCount }).map((_, sIdx) => {
-                                                const isLastRow = sIdx === setCount - 1;
-                                                return (
-                                                    <View
-                                                        key={sIdx}
-                                                        style={isLastRow ? s.paramRowLast : s.paramRow}
-                                                    >
-                                                        <View style={s.paramCellSet}>
-                                                            <Text style={s.paramSetLabel}>
-                                                                S{sIdx + 1}
-                                                            </Text>
-                                                        </View>
-                                                        <View style={s.paramCellReps}>
-                                                            <Text style={s.paramValueText}>
-                                                                {repsDisplay}
-                                                            </Text>
-                                                        </View>
-                                                        <View style={s.paramCellRest}>
-                                                            <Text style={s.paramSubValueText}>
-                                                                {restDisplay}
-                                                            </Text>
-                                                        </View>
-                                                        <View style={s.paramCellTempo}>
-                                                            <Text style={s.paramSubValueText}>
-                                                                {tempoDisplay}
-                                                            </Text>
-                                                        </View>
+                                            {videoUrl && (
+                                                <Link src={videoUrl} style={s.videoLink}>
+                                                    Tonton Video Gerakan
+                                                </Link>
+                                            )}
+                                        </View>
+
+                                        {/* Column 3: Sets & Parameters Matrix */}
+                                        <View style={s.paramCol}>
+                                            <View style={s.paramTable} wrap={false}>
+                                                <View style={s.paramHeaderRow}>
+                                                    <View style={s.paramHeaderCellSet}>
+                                                        <Text style={s.paramHeaderText}>SET</Text>
                                                     </View>
-                                                );
-                                            })}
+                                                    <View style={s.paramHeaderCellReps}>
+                                                        <Text style={s.paramHeaderText}>REPETISI / DURASI</Text>
+                                                    </View>
+                                                    <View style={s.paramHeaderCellRest}>
+                                                        <Text style={s.paramHeaderText}>REST</Text>
+                                                    </View>
+                                                </View>
+
+                                                {Array.from({ length: setCount }).map((_, sIdx) => {
+                                                    const isLastRow = sIdx === setCount - 1;
+                                                    return (
+                                                        <View
+                                                            key={sIdx}
+                                                            style={isLastRow ? s.paramRowLast : s.paramRow}
+                                                        >
+                                                            <View style={s.paramCellSet}>
+                                                                <Text style={s.paramSetLabel}>
+                                                                    S{sIdx + 1}
+                                                                </Text>
+                                                            </View>
+                                                            <View style={s.paramCellReps}>
+                                                                <Text style={s.paramValueText}>
+                                                                    {repsDisplay}
+                                                                </Text>
+                                                            </View>
+                                                            <View style={s.paramCellRest}>
+                                                                <Text style={s.paramSubValueText}>
+                                                                    {restDisplay}
+                                                                </Text>
+                                                            </View>
+                                                        </View>
+                                                    );
+                                                })}
+                                            </View>
                                         </View>
                                     </View>
                                 </View>
@@ -530,10 +565,10 @@ function TrainingProgramPdfDocument({ program, exerciseImages }: PrintSheetProps
 }
 
 /**
- * Converts any image format (WebP, PNG, JPG, SVG) into a JPEG Data URL via HTML5 Canvas.
- * React-PDF natively and reliably renders JPEG data URLs without decoder failures.
+ * Converts any image format (WebP, PNG, JPG, SVG) into a JPEG or PNG Data URL via HTML5 Canvas.
+ * React-PDF natively and reliably renders data URLs without decoder failures.
  */
-async function imageToJpegDataUrl(url: string): Promise<string | null> {
+async function imageToDataUrl(url: string, format: 'jpeg' | 'png' = 'jpeg'): Promise<string | null> {
     return new Promise((resolve) => {
         const img = new window.Image();
         img.crossOrigin = 'anonymous';
@@ -552,15 +587,19 @@ async function imageToJpegDataUrl(url: string): Promise<string | null> {
                     return;
                 }
 
-                // Fill white background so transparent PNGs don't turn black
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, width, height);
-                ctx.drawImage(imageEl, 0, 0, width, height);
-
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-                resolve(dataUrl);
+                if (format === 'jpeg') {
+                    // Fill white background so transparent PNGs don't turn black
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.drawImage(imageEl, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/jpeg', 0.92));
+                } else {
+                    ctx.clearRect(0, 0, width, height);
+                    ctx.drawImage(imageEl, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/png'));
+                }
             } catch (err) {
-                console.warn('Canvas JPEG conversion failed:', err);
+                console.warn('Canvas conversion failed:', err);
                 resolve(null);
             }
         };
@@ -601,6 +640,15 @@ export async function generateTrainingProgramPdf(
     const exerciseImages: Record<string, string> = {};
     const items = program.items || [];
 
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const dpaLogoAbs = `${origin}/assets/images/dpa-logo.png`;
+    const olympusLogoAbs = `${origin}/assets/images/olympus-logo.png`;
+
+    const [dpaLogoUrl, olympusLogoUrl] = await Promise.all([
+        imageToDataUrl(dpaLogoAbs, 'png').catch(() => null),
+        imageToDataUrl(olympusLogoAbs, 'png').catch(() => null),
+    ]);
+
     await Promise.all(
         items.map(async (item) => {
             const path = item.exercise?.image_path;
@@ -612,7 +660,7 @@ export async function generateTrainingProgramPdf(
                 ? url
                 : `${window.location.origin}${url.startsWith('/') ? '' : '/'}${url}`;
 
-            const dataUrl = await imageToJpegDataUrl(absUrl);
+            const dataUrl = await imageToDataUrl(absUrl, 'jpeg');
             if (dataUrl) {
                 exerciseImages[path] = dataUrl;
                 if (item.id) exerciseImages[`item_${item.id}`] = dataUrl;
@@ -625,6 +673,8 @@ export async function generateTrainingProgramPdf(
         <TrainingProgramPdfDocument
             program={program}
             exerciseImages={exerciseImages}
+            dpaLogoUrl={dpaLogoUrl || dpaLogoAbs}
+            olympusLogoUrl={olympusLogoUrl || olympusLogoAbs}
         />,
     ).toBlob();
 

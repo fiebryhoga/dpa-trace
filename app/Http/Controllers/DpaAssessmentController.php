@@ -120,7 +120,7 @@ class DpaAssessmentController extends Controller
                 $stepMetadata = is_string($metaInput) ? json_decode($metaInput, true) : (array)$metaInput;
             }
 
-            $allViews = ['Anterior View', 'Lateral View', 'Posterior View', 'Single Leg'];
+            $allViews = ['Anterior View', 'Lateral View', 'Posterior View', 'Single Leg', 'Single Leg Kanan', 'Single Leg Kiri'];
             $rawFiles = $request->file('step_photos', []);
             $annotatedFiles = $request->file('step_annotated_photos', []);
 
@@ -209,7 +209,7 @@ class DpaAssessmentController extends Controller
                 $stepMetadata = is_string($metaInput) ? json_decode($metaInput, true) : (array)$metaInput;
             }
 
-            $allViews = ['Anterior View', 'Lateral View', 'Posterior View', 'Single Leg'];
+            $allViews = ['Anterior View', 'Lateral View', 'Posterior View', 'Single Leg', 'Single Leg Kanan', 'Single Leg Kiri'];
             $rawFiles = $request->file('step_photos', []);
             $annotatedFiles = $request->file('step_annotated_photos', []);
 

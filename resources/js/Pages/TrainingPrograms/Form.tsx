@@ -102,31 +102,31 @@ function SearchableExerciseSelect({
                     setIsOpen(!isOpen);
                     setSearch('');
                 }}
-                className="w-full flex items-center justify-between gap-2 px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md text-left hover:border-slate-300 dark:hover:border-slate-700 focus:outline-hidden focus:ring-1 focus:ring-slate-400 dark:focus:ring-slate-600 transition-all cursor-pointer shadow-2xs h-8"
+                className="w-full flex items-center justify-between gap-2 px-2.5 py-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md text-left hover:border-slate-300 dark:hover:border-zinc-700 focus:outline-hidden focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-all cursor-pointer shadow-2xs h-8"
             >
-                <span className={`text-xs font-semibold truncate ${selectedExercise || valueName ? 'text-slate-900 dark:text-white' : 'text-slate-400'}`}>
+                <span className={`text-xs font-semibold truncate ${selectedExercise || valueName ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-zinc-500'}`}>
                     {selectedExercise ? selectedExercise.name : valueName || 'Pilih gerakan...'}
                 </span>
-                <ChevronDown size={12} className={`text-slate-400 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={12} className={`text-slate-400 dark:text-zinc-500 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isOpen && (
-                <div className="absolute left-0 w-full min-w-[260px] sm:min-w-[320px] mt-1 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md shadow-lg overflow-hidden">
-                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
-                        <Search size={12} className="text-slate-400 shrink-0" />
+                <div className="absolute left-0 w-full min-w-[260px] sm:min-w-[320px] mt-1 z-50 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md shadow-lg overflow-hidden">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 border-b border-slate-100 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-950">
+                        <Search size={12} className="text-slate-400 dark:text-zinc-500 shrink-0" />
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari nama gerakan..."
-                            className="w-full bg-transparent border-0 p-0 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-0"
+                            className="w-full bg-transparent border-0 p-0 text-xs text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-hidden focus:ring-0"
                             autoFocus
                         />
                         {search && (
                             <button
                                 type="button"
                                 onClick={() => setSearch('')}
-                                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
                             >
                                 <X size={11} />
                             </button>
@@ -146,18 +146,18 @@ function SearchableExerciseSelect({
                                             onChange(ex);
                                             setIsOpen(false);
                                         }}
-                                        className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-sm text-left transition-colors cursor-pointer ${
+                                        className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-left transition-colors cursor-pointer ${
                                             isSelected
-                                                ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-bold'
-                                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-xs'
+                                                ? 'bg-slate-100 dark:bg-zinc-800 text-slate-900 dark:text-white font-bold'
+                                                : 'hover:bg-slate-50 dark:hover:bg-zinc-800/70 text-slate-700 dark:text-zinc-200 text-xs'
                                         }`}
                                     >
                                         <div className="flex items-center gap-2 min-w-0">
                                             {img ? (
-                                                <img src={img} alt="" className="w-5 h-4 object-cover rounded shrink-0 border border-slate-200 dark:border-slate-700" />
+                                                <img src={img} alt="" className="w-5 h-4 object-cover rounded-md shrink-0 border border-slate-200 dark:border-zinc-700" />
                                             ) : (
-                                                <div className="w-5 h-4 rounded bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                                                    <Dumbbell size={8} className="text-slate-400" />
+                                                <div className="w-5 h-4 rounded-md bg-slate-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+                                                    <Dumbbell size={8} className="text-slate-400 dark:text-zinc-500" />
                                                 </div>
                                             )}
                                             <span className="truncate text-xs">{ex.name}</span>
@@ -167,7 +167,7 @@ function SearchableExerciseSelect({
                                 );
                             })
                         ) : (
-                            <div className="py-2.5 text-center text-[11px] text-slate-400">
+                            <div className="py-2.5 text-center text-[11px] text-slate-400 dark:text-zinc-500">
                                 Tidak ada gerakan ditemukan.
                             </div>
                         )}
@@ -212,6 +212,14 @@ export default function TrainingProgramForm({
     const [exerciseSearch, setExerciseSearch] = useState('');
     const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
     const [selectedVideoTitle, setSelectedVideoTitle] = useState<string>('');
+
+    // Bulk Fill Parameters State
+    const [bulkSets, setBulkSets] = useState<string>('2');
+    const [bulkReps, setBulkReps] = useState<string>('10');
+    const [bulkRest, setBulkRest] = useState<string>('60');
+    const [bulkTargetScope, setBulkTargetScope] = useState<'all' | 'inhibit' | 'lengthen' | 'activate' | 'integrate'>('all');
+    const [bulkOnlyEmpty, setBulkOnlyEmpty] = useState<boolean>(false);
+    const [bulkNotification, setBulkNotification] = useState<string | null>(null);
 
     const handleQuickDate = (offsetDays: number) => {
         const d = new Date();
@@ -358,6 +366,59 @@ export default function TrainingProgramForm({
         setExerciseLibraryModalOpen(false);
     };
 
+    const handleApplyBulkParameters = () => {
+        if (!bulkSets && !bulkReps && !bulkRest) {
+            alert('Silakan tentukan nilai Set, Reps, atau Rest yang ingin diisi.');
+            return;
+        }
+
+        const targetItems = data.items.filter((item) =>
+            bulkTargetScope === 'all' ? true : item.phase === bulkTargetScope
+        );
+
+        if (targetItems.length === 0) {
+            alert('Tidak ada gerakan yang sesuai dengan target fase yang dipilih.');
+            return;
+        }
+
+        let updatedCount = 0;
+        setData((prev) => {
+            const next = prev.items.map((item) => {
+                const matches = bulkTargetScope === 'all' || item.phase === bulkTargetScope;
+                if (!matches) return item;
+
+                const shouldUpdateSet = bulkSets !== '' && (!bulkOnlyEmpty || !item.sets || item.sets === 0);
+                const shouldUpdateReps = bulkReps !== '' && (!bulkOnlyEmpty || !item.reps || String(item.reps).trim() === '');
+                const shouldUpdateRest = bulkRest !== '' && (!bulkOnlyEmpty || item.rest_seconds === '' || item.rest_seconds === null || item.rest_seconds === undefined);
+
+                if (shouldUpdateSet || shouldUpdateReps || shouldUpdateRest) {
+                    updatedCount++;
+                }
+
+                return {
+                    ...item,
+                    sets: shouldUpdateSet ? Number(bulkSets) : item.sets,
+                    reps: shouldUpdateReps ? bulkReps : item.reps,
+                    rest_seconds: shouldUpdateRest ? String(bulkRest) : item.rest_seconds,
+                };
+            });
+            return { ...prev, items: next };
+        });
+
+        const targetName =
+            bulkTargetScope === 'all'
+                ? `semua (${targetItems.length}) gerakan`
+                : `${targetItems.length} gerakan Fase ${phases.find((p) => p.key === bulkTargetScope)?.title.split(' ')[1]}`;
+
+        const parts: string[] = [];
+        if (bulkSets !== '') parts.push(`${bulkSets} Set`);
+        if (bulkReps !== '') parts.push(`${bulkReps} Reps`);
+        if (bulkRest !== '') parts.push(`${bulkRest}s Rest`);
+
+        setBulkNotification(`Berhasil mengisi ${parts.join(', ')} untuk ${targetName}!`);
+        setTimeout(() => setBulkNotification(null), 4500);
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -491,7 +552,7 @@ export default function TrainingProgramForm({
                                             <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                                                 {selectedAthlete.athlete_code ? `${selectedAthlete.athlete_code} - ` : ''}{selectedAthlete.full_name}
                                             </span>
-                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                                                 Atlet Terpilih
                                             </span>
                                         </div>
@@ -612,11 +673,14 @@ export default function TrainingProgramForm({
                     {/* RIGHT COLUMN: Section 2 - Exercise Items (4 Phases) */}
                     <div className="flex-1 min-w-0 space-y-4">
                         {/* Phase Filter Tabs */}
-                        <div className="space-y-2">
+                        <div className="space-y-2.5">
                             <div className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md p-1.5 flex items-center gap-1 overflow-x-auto shadow-2xs">
                                 <button
                                     type="button"
-                                    onClick={() => setActivePhaseTab('all')}
+                                    onClick={() => {
+                                        setActivePhaseTab('all');
+                                        setBulkTargetScope('all');
+                                    }}
                                     className={`px-3 py-1.5 rounded-md text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                                         activePhaseTab === 'all'
                                             ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-zinc-950 shadow-xs'
@@ -631,7 +695,10 @@ export default function TrainingProgramForm({
                                         <button
                                             key={p.key}
                                             type="button"
-                                            onClick={() => setActivePhaseTab(p.key)}
+                                            onClick={() => {
+                                                setActivePhaseTab(p.key);
+                                                setBulkTargetScope(p.key);
+                                            }}
                                             className={`px-3 py-1.5 rounded-md text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                                                 activePhaseTab === p.key
                                                     ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-zinc-950 shadow-xs'
@@ -642,6 +709,164 @@ export default function TrainingProgramForm({
                                         </button>
                                     );
                                 })}
+                            </div>
+
+                            {/* Bulk Fill Toolbar */}
+                            <div id="bulk-fill-bar" className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md p-3 sm:p-4 space-y-3 shadow-2xs">
+                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-7 h-7 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
+                                            <Zap size={15} />
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                                                    Isi Parameter Sekaligus
+                                                </h4>
+                                                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/60">
+                                                    Batch Fill
+                                                </span>
+                                            </div>
+                                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                                Terapkan Set, Reps, dan Rest ke banyak gerakan sekaligus tanpa perlu mengetik manual satu per satu.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Quick Presets */}
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="text-[11px] font-semibold text-slate-400 mr-0.5">Preset:</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setBulkSets('2'); setBulkReps('10-12'); setBulkRest('60'); }}
+                                            className="text-[11px] px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer border border-slate-200/60 dark:border-zinc-800"
+                                            title="2 Set • 10-12 Reps • 60s Rest (Aktivasi / Penguatan)"
+                                        >
+                                            2 Set • 10-12r • 60s
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setBulkSets('2'); setBulkReps('30s'); setBulkRest('30'); }}
+                                            className="text-[11px] px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer border border-slate-200/60 dark:border-zinc-800"
+                                            title="2 Set • 30s Hold • 30s Rest (Peregangan / Stretching)"
+                                        >
+                                            2 Set • 30s • 30s
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setBulkSets('3'); setBulkReps('12-15'); setBulkRest('45'); }}
+                                            className="text-[11px] px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-slate-300 font-medium transition-colors cursor-pointer border border-slate-200/60 dark:border-zinc-800"
+                                            title="3 Set • 12-15 Reps • 45s Rest (Integrasi Gerak)"
+                                        >
+                                            3 Set • 12-15r • 45s
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Inputs and Apply Action */}
+                                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
+                                    {/* Set Input */}
+                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md">
+                                        <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase">SET</span>
+                                        <input
+                                            type="number"
+                                            min={1}
+                                            max={20}
+                                            value={bulkSets}
+                                            onChange={(e) => setBulkSets(e.target.value)}
+                                            placeholder="2"
+                                            className="w-8 text-center p-0 bg-transparent text-xs font-bold text-slate-900 dark:text-white border-0 focus:outline-hidden focus:ring-0"
+                                        />
+                                    </div>
+
+                                    {/* Reps Input */}
+                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md">
+                                        <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase">REPS</span>
+                                        <input
+                                            type="text"
+                                            value={bulkReps}
+                                            onChange={(e) => setBulkReps(e.target.value)}
+                                            placeholder="10 / 30s"
+                                            className="w-16 text-center p-0 bg-transparent text-xs font-bold text-slate-900 dark:text-white border-0 focus:outline-hidden focus:ring-0"
+                                        />
+                                        <span className="text-[10px] text-slate-400 dark:text-zinc-500">r</span>
+                                    </div>
+
+                                    {/* Rest Input */}
+                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md">
+                                        <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase">REST</span>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={300}
+                                            value={bulkRest}
+                                            onChange={(e) => setBulkRest(e.target.value)}
+                                            placeholder="60"
+                                            className="w-10 text-center p-0 bg-transparent text-xs font-bold text-slate-900 dark:text-white border-0 focus:outline-hidden focus:ring-0"
+                                        />
+                                        <span className="text-[10px] text-slate-400 dark:text-zinc-500">detik</span>
+                                    </div>
+
+                                    {/* Target Scope */}
+                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md">
+                                        <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase shrink-0">TARGET:</span>
+                                        <select
+                                            value={bulkTargetScope}
+                                            onChange={(e) => setBulkTargetScope(e.target.value as any)}
+                                            className="bg-transparent border-0 py-0 pl-1 pr-7 text-xs font-bold text-slate-800 dark:text-zinc-200 focus:outline-hidden focus:ring-0 cursor-pointer"
+                                        >
+                                            <option value="all">Semua Gerakan ({data.items.length})</option>
+                                            {phases.map((p) => {
+                                                const count = data.items.filter((i) => i.phase === p.key).length;
+                                                return (
+                                                    <option key={p.key} value={p.key}>
+                                                        Fase {p.title.split(' ')[1]} ({count})
+                                                    </option>
+                                                );
+                                            })}
+                                        </select>
+                                    </div>
+
+                                    {/* Checkbox: Hanya yang kosong */}
+                                    <label className="flex items-center gap-1.5 px-2 py-1 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                                        <input
+                                            type="checkbox"
+                                            checked={bulkOnlyEmpty}
+                                            onChange={(e) => setBulkOnlyEmpty(e.target.checked)}
+                                            className="rounded-md border-slate-300 dark:border-slate-700 text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5"
+                                        />
+                                        <span className="text-[11px] font-medium">Hanya yang kosong</span>
+                                    </label>
+
+                                    {/* Apply Button */}
+                                    <button
+                                        type="button"
+                                        onClick={handleApplyBulkParameters}
+                                        className="ml-auto inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white dark:text-zinc-950 rounded-md text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                                    >
+                                        <Zap size={13} />
+                                        <span>
+                                            Terapkan ke {bulkTargetScope === 'all' ? `Semua Gerakan (${data.items.length})` : `Fase ${phases.find((p) => p.key === bulkTargetScope)?.title.split(' ')[1]}`}
+                                        </span>
+                                    </button>
+                                </div>
+
+                                {/* Toast / Notification Alert */}
+                                {bulkNotification && (
+                                    <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-md px-3 py-2 flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <Check size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                            <span>{bulkNotification}</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setBulkNotification(null)}
+                                            className="text-emerald-600 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-200 cursor-pointer"
+                                        >
+                                            <X size={13} />
+                                        </button>
+                                    </div>
+                                )}
                             </div>
 
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1">
@@ -676,6 +901,18 @@ export default function TrainingProgramForm({
                                         </div>
 
                                         <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setBulkTargetScope(phaseInfo.key);
+                                                    document.getElementById('bulk-fill-bar')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                                }}
+                                                className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors border border-slate-200/60 dark:border-zinc-800"
+                                                title="Isi parameter semua gerakan di fase ini sekaligus"
+                                            >
+                                                <Zap size={11} className="text-amber-500" />
+                                                <span>Set Fase Ini</span>
+                                            </button>
                                             <button
                                                 type="button"
                                                 onClick={() => {
@@ -755,10 +992,10 @@ export default function TrainingProgramForm({
                                                         {/* Bottom Row: Parameters (Sets, Reps, Rest) + Photo & Video Previews */}
                                                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                                                             {/* Parameters Box (Sets, Reps, Rest) */}
-                                                            <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md p-2 sm:p-2.5 flex flex-wrap items-center gap-2 sm:gap-3 shadow-2xs">
+                                                            <div className="flex-1 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md p-2 sm:p-2.5 flex flex-wrap items-center gap-2 sm:gap-3 shadow-2xs">
                                                                 {/* Sets */}
-                                                                <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md">
-                                                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                                                                <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md">
+                                                                    <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase">
                                                                         SET <span className="text-red-500 font-bold">*</span>
                                                                     </span>
                                                                     <input
@@ -775,11 +1012,11 @@ export default function TrainingProgramForm({
                                                                     />
                                                                 </div>
 
-                                                                <span className="text-slate-200 dark:text-slate-800 hidden sm:inline">|</span>
+                                                                <span className="text-slate-200 dark:text-zinc-800 hidden sm:inline">|</span>
 
                                                                 {/* Reps */}
-                                                                <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md">
-                                                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                                                                <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md">
+                                                                    <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase">
                                                                         REPS <span className="text-red-500 font-bold">*</span>
                                                                     </span>
                                                                     <input
@@ -789,14 +1026,14 @@ export default function TrainingProgramForm({
                                                                         placeholder="-"
                                                                         className="w-16 text-center p-0 bg-transparent text-xs font-bold text-slate-900 dark:text-white border-0 focus:outline-hidden focus:ring-0"
                                                                     />
-                                                                    <span className="text-[10px] text-slate-400 font-medium">r</span>
+                                                                    <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">r</span>
                                                                 </div>
 
-                                                                <span className="text-slate-200 dark:text-slate-800 hidden sm:inline">|</span>
+                                                                <span className="text-slate-200 dark:text-zinc-800 hidden sm:inline">|</span>
 
                                                                 {/* Rest */}
-                                                                <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md">
-                                                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">REST</span>
+                                                                <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md">
+                                                                    <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase">REST</span>
                                                                     <input
                                                                         type="text"
                                                                         value={item.rest_seconds === '' || item.rest_seconds === null || item.rest_seconds === undefined ? '' : String(item.rest_seconds).replace(/s$/, '')}
@@ -807,13 +1044,13 @@ export default function TrainingProgramForm({
                                                                         placeholder="-"
                                                                         className="w-10 text-center p-0 bg-transparent text-xs font-bold text-slate-900 dark:text-white border-0 focus:outline-hidden focus:ring-0"
                                                                     />
-                                                                    <span className="text-[10px] text-slate-400 font-medium">s</span>
+                                                                    <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">s</span>
                                                                 </div>
                                                             </div>
 
                                                             {/* Media thumbnail photo (Only if exists) */}
                                                             {currentExercise?.image_path && (
-                                                                <div className="w-24 h-16 sm:w-28 sm:h-18 rounded-md overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 shadow-2xs">
+                                                                <div className="w-24 h-16 sm:w-28 sm:h-18 rounded-md overflow-hidden border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shrink-0 shadow-2xs">
                                                                     <img
                                                                         src={getImageUrl(currentExercise.image_path) || ''}
                                                                         alt={currentExercise.name}

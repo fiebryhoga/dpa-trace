@@ -22,6 +22,7 @@ import { TrainingProgram, TrainingProgramItem } from '@/types';
 
 interface AthleteTrainingCalendarProps {
     program: TrainingProgram;
+    programs?: TrainingProgram[];
     interactive?: boolean;
     onDateSelect?: (dateStr: string) => void;
 }
@@ -31,6 +32,7 @@ const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 export default function AthleteTrainingCalendar({
     program,
+    programs,
     interactive = true,
     onDateSelect,
 }: AthleteTrainingCalendarProps) {
@@ -38,49 +40,91 @@ export default function AthleteTrainingCalendar({
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
 
+    // Map all athlete programs by date
+    const athletePrograms: TrainingProgram[] = useMemo(() => {
+        if (programs && programs.length > 0) {
+            return programs;
+        }
+        const list = program.athlete?.training_programs || [program];
+        return list;
+    }, [programs, program]);
+
     const initialDate = useMemo(() => {
+        if (athletePrograms.length > 0 && athletePrograms[0].start_date) {
+            const d = new Date(athletePrograms[0].start_date);
+            if (!isNaN(d.getTime())) return d;
+        }
         if (program.start_date) {
             const d = new Date(program.start_date);
             if (!isNaN(d.getTime())) return d;
         }
         return today;
-    }, [program.start_date]);
+    }, [athletePrograms, program.start_date]);
 
     const [currentMonth, setCurrentMonth] = useState<number>(initialDate.getMonth());
     const [currentYear, setCurrentYear] = useState<number>(initialDate.getFullYear());
-    const [selectedDate, setSelectedDate] = useState<string>(
-        program.start_date ? program.start_date.substring(0, 10) : todayStr
-    );
+    const [selectedDate, setSelectedDate] = useState<string>(() => {
+        if (athletePrograms.length > 0 && athletePrograms[0].start_date) {
+            return athletePrograms[0].start_date.substring(0, 10);
+        }
+        return program.start_date ? program.start_date.substring(0, 10) : todayStr;
+    });
     const [sessionNote, setSessionNote] = useState<string>('');
     const [isSavingNote, setIsSavingNote] = useState(false);
 
-    // Map all athlete programs by date
-    const athletePrograms: TrainingProgram[] = useMemo(() => {
-        const list = program.athlete?.training_programs || [program];
-        return list;
-    }, [program]);
-
-    const programByDateMap = useMemo(() => {
-        const map = new Map<string, TrainingProgram>();
+    const programsByDateMap = useMemo(() => {
+        const map = new Map<string, TrainingProgram[]>();
         athletePrograms.forEach((p: TrainingProgram) => {
+            const dates: string[] = [];
             if (p.start_date) {
-                const dateKey = p.start_date.substring(0, 10);
-                map.set(dateKey, p);
+                dates.push(p.start_date.substring(0, 10));
             }
+            if (p.schedule_dates && Array.isArray(p.schedule_dates)) {
+                p.schedule_dates.forEach((d: string) => {
+                    if (d) {
+                        const dateKey = typeof d === 'string' ? d.substring(0, 10) : '';
+                        if (dateKey && !dates.includes(dateKey)) dates.push(dateKey);
+                    }
+                });
+            }
+            dates.forEach((dateKey) => {
+                const existing = map.get(dateKey) || [];
+                if (!existing.some((item) => item.id === p.id)) {
+                    existing.push(p);
+                }
+                map.set(dateKey, existing);
+            });
         });
+
         if (program.start_date) {
-            map.set(program.start_date.substring(0, 10), program);
+            const fallbackKey = program.start_date.substring(0, 10);
+            const existing = map.get(fallbackKey) || [];
+            if (!existing.some((item) => item.id === program.id)) {
+                existing.push(program);
+            }
+            map.set(fallbackKey, existing);
         }
+
         return map;
     }, [athletePrograms, program]);
 
+    const programByDateMap = useMemo(() => {
+        const map = new Map<string, TrainingProgram>();
+        programsByDateMap.forEach((progs, dateKey) => {
+            if (progs.length > 0) {
+                map.set(dateKey, progs[0]);
+            }
+        });
+        return map;
+    }, [programsByDateMap]);
+
     const scheduledDatesSet = useMemo(() => {
         const set = new Set<string>();
-        programByDateMap.forEach((_, dateKey) => {
+        programsByDateMap.forEach((_, dateKey) => {
             set.add(dateKey);
         });
         return set;
-    }, [programByDateMap]);
+    }, [programsByDateMap]);
 
     const completedDatesSet = useMemo(() => {
         const set = new Set<string>();
@@ -89,7 +133,9 @@ export default function AthleteTrainingCalendar({
                 set.add(p.start_date.substring(0, 10));
             }
             if (p.completed_dates && Array.isArray(p.completed_dates)) {
-                p.completed_dates.forEach((d: string) => set.add(d));
+                p.completed_dates.forEach((d: string) => {
+                    if (d) set.add(typeof d === 'string' ? d.substring(0, 10) : '');
+                });
             }
         });
         return set;
@@ -195,13 +241,20 @@ export default function AthleteTrainingCalendar({
         setSelectedDate(todayStr);
     };
 
+    const activeProgramForDate = programByDateMap.get(selectedDate) || (selectedDate === (program.start_date ? program.start_date.substring(0, 10) : '') ? program : null);
+    const isSelectedScheduled = !!activeProgramForDate;
+    const isSelectedCompleted = isSelectedScheduled && (activeProgramForDate.status === 'completed' || completedDatesSet.has(selectedDate));
+
     // Toggle session completion via Inertia post
     const handleToggleComplete = (dateStr: string) => {
         if (!interactive) return;
 
+        const targetProg = programByDateMap.get(dateStr) || activeProgramForDate || program;
+        if (!targetProg || !targetProg.id) return;
+
         const isCurrentlyCompleted = completedDatesSet.has(dateStr);
         router.post(
-            route('training-programs.toggle-session', program.slug || program.id),
+            route('training-programs.toggle-session', targetProg.slug || targetProg.id),
             {
                 date: dateStr,
                 completed: !isCurrentlyCompleted,
@@ -215,10 +268,13 @@ export default function AthleteTrainingCalendar({
 
     const handleSaveNote = () => {
         if (!interactive || !selectedDate) return;
+        const targetProg = activeProgramForDate || program;
+        if (!targetProg || !targetProg.id) return;
+
         setIsSavingNote(true);
 
         router.post(
-            route('training-programs.toggle-session', program.slug || program.id),
+            route('training-programs.toggle-session', targetProg.slug || targetProg.id),
             {
                 date: selectedDate,
                 note: sessionNote,
@@ -233,12 +289,13 @@ export default function AthleteTrainingCalendar({
 
     // Update note input when selectedDate changes
     React.useEffect(() => {
-        if (program.session_notes && program.session_notes[selectedDate]) {
-            setSessionNote(program.session_notes[selectedDate]);
+        const curProg = activeProgramForDate || program;
+        if (curProg && curProg.session_notes && curProg.session_notes[selectedDate]) {
+            setSessionNote(curProg.session_notes[selectedDate]);
         } else {
             setSessionNote('');
         }
-    }, [selectedDate, program.session_notes]);
+    }, [selectedDate, activeProgramForDate, program]);
 
     const monthNames = [
         'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -266,10 +323,6 @@ export default function AthleteTrainingCalendar({
         }
         return selectedDate;
     }, [selectedDate]);
-
-    const activeProgramForDate = programByDateMap.get(selectedDate) || (selectedDate === (program.start_date ? program.start_date.substring(0, 10) : '') ? program : null);
-    const isSelectedScheduled = !!activeProgramForDate;
-    const isSelectedCompleted = isSelectedScheduled && (activeProgramForDate.status === 'completed' || completedDatesSet.has(selectedDate));
 
     return (
         <div className="space-y-4">

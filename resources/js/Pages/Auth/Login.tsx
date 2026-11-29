@@ -18,10 +18,9 @@ import {
 
 interface LoginProps {
     status?: string;
-    canResetPassword?: boolean;
 }
 
-export default function Login({ status, canResetPassword = true }: LoginProps) {
+export default function Login({ status }: LoginProps) {
     const [showPassword, setShowPassword] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -39,14 +38,14 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
 
     return (
         <div className="min-h-screen flex flex-col lg:flex-row bg-white text-zinc-900 dark:bg-black dark:text-zinc-100 transition-colors duration-200">
-            <Head title="Sign In - Athlete PMA" />
+            <Head title="Sign In - Athlete DPA" />
 
             {/* Left Column: Cinematic Biomechanics Hero Visual (Desktop) */}
             <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-black text-white flex-col justify-between p-10 xl:p-14">
                 {/* Full-bleed Cinematic Background Image */}
                 <img
                     src="/images/login-hero.jpg"
-                    alt="Athlete PMA Biomechanics Postural & Movement Assessment"
+                    alt="Athlete DPA Biomechanics Dynamic Postural Assessment"
                     className="absolute inset-0 w-full h-full object-cover object-center opacity-85 scale-105 transition-transform duration-1000 ease-out"
                 />
 
@@ -56,13 +55,13 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
 
                 {/* Top Logo & Title with Backdrop Blur */}
                 <div className="relative z-10 flex items-center gap-3 p-0 rounded-lg max-w-fit">
-                    <ApplicationLogo className="w-20 drop-shadow-md" />
+                    <ApplicationLogo className="h-10 w-auto max-w-[130px] drop-shadow-md" />
                     <div>
                         <span className="text-base font-bold text-white block leading-tight">
-                            Athlete <span className="text-emerald-400">PMA</span>
+                            Athlete <span className="text-emerald-400">DPA</span>
                         </span>
                         <span className="text-xs text-zinc-300 leading-none">
-                            Postural & Movement Assessment
+                            Dynamic Postural Assessment
                         </span>
                     </div>
                 </div>
@@ -91,7 +90,7 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
                     <div className="flex lg:hidden items-center gap-2.5">
                         <ApplicationLogo className="h-8 w-8" />
                         <span className="text-sm font-bold tracking-tight text-zinc-900 dark:text-white">
-                            Athlete <span className="text-emerald-600 dark:text-emerald-400">PMA</span>
+                            Athlete <span className="text-emerald-600 dark:text-emerald-400">DPA</span>
                         </span>
                     </div>
                     <div className="ml-auto">
@@ -106,7 +105,7 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
                             Welcome back
                         </h1>
                         <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
-                            Enter your credentials to access the Athlete PMA portal
+                            Enter your credentials to access the Athlete DPA portal
                         </p>
                     </div>
 
@@ -146,19 +145,9 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
 
                         {/* Password */}
                         <div className="space-y-1.5">
-                            <div className="flex items-center justify-between">
-                                <Label htmlFor="password" required>
-                                    Password
-                                </Label>
-                                {canResetPassword && (
-                                    <Link
-                                        href={route('password.request')}
-                                        className="text-xs text-slate-700 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-emerald-400 font-semibold transition-colors"
-                                    >
-                                        Forgot password?
-                                    </Link>
-                                )}
-                            </div>
+                            <Label htmlFor="password" required>
+                                Password
+                            </Label>
                             <Input
                                 id="password"
                                 type={showPassword ? 'text' : 'password'}
@@ -216,7 +205,7 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
                             className="w-full h-10 text-xs font-bold gap-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-black dark:hover:bg-emerald-400 shadow-sm transition-all"
                             isLoading={processing}
                         >
-                            <span>{processing ? 'Signing in...' : 'Sign In to Athlete PMA'}</span>
+                            <span>{processing ? 'Signing in...' : 'Sign In to Athlete DPA'}</span>
                             {!processing && <ArrowRight className="h-3.5 w-3.5" />}
                         </Button>
                     </form>

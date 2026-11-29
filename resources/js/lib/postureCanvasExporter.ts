@@ -412,7 +412,7 @@ export async function generateAnnotatedPostureImage(
 
         // 6. Draw Watermark / Assessment Step Badge & Legend at Top-Left
         ctx.save();
-        const badgeText = `${view.toUpperCase()} • PMA POSTURAL ANALYSIS`;
+        const badgeText = `${view.toUpperCase()} • DPA POSTURAL ANALYSIS`;
         const fontSize = Math.max(12, Math.round(11 * scale));
         ctx.font = `600 ${fontSize}px sans-serif`;
         const textMetrics = ctx.measureText(badgeText);

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, Link, router } from '@inertiajs/react';
 import PageHeader from '@/Components/PageHeader';
@@ -20,8 +20,12 @@ import {
     User,
     Calendar,
     ArrowLeft,
-    Check,
+    Printer,
+    FileDown,
+    Loader2,
     Sparkles,
+    ChevronDown,
+    ChevronUp,
 } from 'lucide-react';
 import {
     Athlete,
@@ -33,6 +37,7 @@ import {
 import AssessmentForm from './Partials/AssessmentForm';
 import AthleteGallery from './Partials/AthleteGallery';
 import BodyMuscleVisualizer from '@/Components/BodyMuscleVisualizer';
+import { generateDpaAssessmentPdf } from './Partials/DpaReportPrintSheet';
 
 interface DpaShowProps extends PageProps {
     athlete: Athlete;
@@ -53,6 +58,7 @@ export default function DpaShow({
     const [editId, setEditId] = useState<number | null>(null);
     const [initialStepData, setInitialStepData] = useState<Record<string, any>>({});
     const [expandedCompVisualId, setExpandedCompVisualId] = useState<number | null>(null);
+    const [isExportingPdf, setIsExportingPdf] = useState(false);
 
     const { data, setData, post, put, processing, reset } = useForm<{
         assessment_date: string;
@@ -112,7 +118,7 @@ export default function DpaShow({
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('Apakah Anda yakin ingin menghapus data evaluasi PMA ini?')) {
+        if (confirm('Apakah Anda yakin ingin menghapus data evaluasi DPA ini?')) {
             router.delete(route('dpa.destroy', id), { preserveScroll: true });
         }
     };
@@ -139,6 +145,40 @@ export default function DpaShow({
     };
 
     const latest = assessments[0] || null;
+
+    const handleDownloadPdf = async () => {
+        if (!latest || !analysis) return;
+        setIsExportingPdf(true);
+        try {
+            const blob = await generateDpaAssessmentPdf(
+                athlete,
+                latest,
+                analysis.compensations,
+                analysis.overactive,
+                analysis.underactive,
+                analysis.injuries,
+            );
+
+            const athleteName = athlete.full_name || 'Atlet';
+            const dateStr = latest.assessment_date
+                ? String(latest.assessment_date).split('T')[0]
+                : new Date().toISOString().split('T')[0];
+            const cleanFileName = `Laporan Asesmen DPA - ${athleteName} - ${dateStr}.pdf`;
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = cleanFileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error('Failed to export DPA PDF:', err);
+        } finally {
+            setIsExportingPdf(false);
+        }
+    };
 
     // Derived analysis
     const analysis = useMemo(() => {
@@ -183,6 +223,31 @@ export default function DpaShow({
             .filter(Boolean);
     };
 
+    const [openCompIds, setOpenCompIds] = useState<number[]>([]);
+    const hasInitializedOpenState = useRef(false);
+
+    useEffect(() => {
+        if (!hasInitializedOpenState.current && analysis?.compensations && analysis.compensations.length > 0) {
+            setOpenCompIds([analysis.compensations[0].id]);
+            hasInitializedOpenState.current = true;
+        }
+    }, [analysis]);
+
+    const toggleComp = (id: number) => {
+        setOpenCompIds((prev) =>
+            prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+        );
+    };
+
+    const handleExpandAll = () => {
+        if (!analysis) return;
+        setOpenCompIds(analysis.compensations.map((c) => c.id));
+    };
+
+    const handleCollapseAll = () => {
+        setOpenCompIds([]);
+    };
+
 
 
     const initials = athlete.full_name
@@ -194,7 +259,7 @@ export default function DpaShow({
 
     return (
         <AuthenticatedLayout>
-            <Head title={`Analisis PMA - ${athlete.full_name}`} />
+            <Head title={`Analisis DPA - ${athlete.full_name}`} />
 
             <div className="space-y-5 pb-12">
                 {/* ─── 1. INTEGRATED PAGE HEADER & NAVIGATION TABS ─── */}
@@ -238,18 +303,21 @@ export default function DpaShow({
                     }
                     actions={
                         <div className="flex items-center gap-2 flex-wrap">
-                            {activeTab !== 'input' && analysis && (
-                                <Link
-                                    href={route('training-programs.create', {
-                                        athlete_id: athlete.id,
-                                        assessment_id: latest?.id,
-                                    })}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold rounded-md text-xs shadow-2xs transition-all cursor-pointer"
-                                    title="Generate Program Latihan Korektif Berdasarkan Hasil Asesmen Ini"
+                            {activeTab !== 'input' && analysis && latest && (
+                                <button
+                                    type="button"
+                                    onClick={handleDownloadPdf}
+                                    disabled={isExportingPdf}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-zinc-800 font-bold rounded-md text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                                    title="Unduh Laporan Hasil Asesmen DPA dalam Format Dokumen PDF Profesional"
                                 >
-                                    <Dumbbell size={14} className="text-emerald-600 dark:text-emerald-400" />
-                                    <span>Buat Program Latihan</span>
-                                </Link>
+                                    {isExportingPdf ? (
+                                        <Loader2 size={13} className="animate-spin text-emerald-600 dark:text-emerald-400" />
+                                    ) : (
+                                        <FileDown size={13} className="text-emerald-600 dark:text-emerald-400" />
+                                    )}
+                                    <span>{isExportingPdf ? 'Mengekspor PDF...' : 'Ekspor PDF'}</span>
+                                </button>
                             )}
 
                             {activeTab !== 'input' ? (
@@ -310,7 +378,7 @@ export default function DpaShow({
                                 }`}
                             >
                                 <Camera size={14} className={activeTab === 'gallery' ? 'text-emerald-600 dark:text-emerald-400' : ''} />
-                                <span>Galeri Postur PMA</span>
+                                <span>Galeri Postur DPA</span>
                                 <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-bold">
                                     {galleries.length}
                                 </span>
@@ -339,22 +407,22 @@ export default function DpaShow({
                 {/* ─── TAB 1: ANALISIS KOMPENSASI & PROTOKOL ─── */}
                 {activeTab === 'analysis' && (
                     <div className="space-y-5">
-                        {/* Banner CTA Program Latihan Korektif */}
+                        {/* Banner CTA Program Latihan Korektif (Neutral Shadcn UI) */}
                         {analysis && (
-                            <div className="bg-slate-900 text-white rounded-lg p-4 sm:p-5 border border-slate-800 dark:border-zinc-800 dark:bg-zinc-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
-                                <div className="flex items-start sm:items-center gap-3.5">
-                                    <div className="w-10 h-10 rounded-md bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
-                                        <Dumbbell size={20} />
+                            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-md p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                                <div className="flex items-start sm:items-center gap-3">
+                                    <div className="w-9 h-9 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 flex items-center justify-center shrink-0 border border-slate-200 dark:border-zinc-700">
+                                        <Dumbbell size={18} />
                                     </div>
                                     <div>
-                                        <h4 className="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
+                                        <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                                             <span>Rekomendasi Program Latihan Korektif (4 Fase NASM)</span>
-                                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400">
+                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700">
                                                 Siap Digenerate
                                             </span>
                                         </h4>
-                                        <p className="text-xs text-slate-300 dark:text-slate-400 mt-0.5">
-                                            Konversi seluruh temuan {analysis.compensations.length} kompensasi &amp; ketidakseimbangan otot atlet ini menjadi peresepan latihan lengkap (Set, Reps, Tempo &amp; Panduan).
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                                            Konversi seluruh {analysis.compensations.length} temuan kompensasi &amp; otot atlet menjadi program latihan terstruktur.
                                         </p>
                                     </div>
                                 </div>
@@ -364,271 +432,390 @@ export default function DpaShow({
                                         athlete_id: athlete.id,
                                         assessment_id: latest?.id,
                                     })}
-                                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white font-bold rounded-md text-xs shadow-md transition-all shrink-0 cursor-pointer"
+                                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white font-bold rounded-md text-xs shadow-xs transition-all shrink-0 cursor-pointer"
                                 >
-                                    <Sparkles size={14} className="stroke-[2.5]" />
+                                    <Sparkles size={13} className="stroke-[2.5]" />
                                     <span>Generate Program Latihan</span>
                                 </Link>
                             </div>
                         )}
 
                         {analysis ? (
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                                 {/* ═══════════════════════════════════════
-                                    KOLOM KIRI: Analisis Temuan Kompensasi & 4-Fase Koreksi
+                                    KOLOM KIRI: Analisis Temuan Kompensasi (Accordion Compact)
                                    ═══════════════════════════════════════ */}
-                                <div className="order-1 lg:col-span-8 space-y-4">
-                                    {analysis.compensations.map((comp, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md shadow-2xs overflow-hidden"
-                                        >
-                                            {/* Header Kartu Kompensasi */}
-                                            <div className="px-4 py-3 bg-slate-50 dark:bg-zinc-900/60 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase">
-                                                        {comp.category}
-                                                    </span>
-                                                    <span className="text-slate-300 dark:text-zinc-700 font-bold">•</span>
-                                                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                                                        {comp.name}
-                                                    </h3>
-                                                </div>
-                                                {comp.checkpoint && (
-                                                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                                                        {comp.checkpoint}
-                                                    </span>
-                                                )}
-                                            </div>
+                                <div className="order-1 lg:col-span-8 space-y-3">
+                                    {/* Header List Controls */}
+                                    <div className="flex items-center justify-between pb-1 flex-wrap gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                                <span>Temuan Kompensasi Gerakan</span>
+                                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700">
+                                                    {analysis.compensations.length}
+                                                </span>
+                                            </h3>
+                                            <span className="text-xs text-slate-400 hidden sm:inline">•</span>
+                                            <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">
+                                                Klik kartu untuk melihat detail protokol &amp; otot
+                                            </p>
+                                        </div>
 
-                                            <div className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-                                                {/* Kolom Kiri Dalam: Ilustrasi Visual & Ketidakseimbangan Otot */}
-                                                <div className="lg:col-span-4 space-y-3 lg:border-r border-slate-100 dark:border-zinc-800 lg:pr-5">
-                                                    {comp.image_path && (
-                                                        <div className="bg-slate-50 dark:bg-zinc-900/40 border border-slate-200 dark:border-zinc-800 rounded-md p-2 flex items-center justify-center overflow-hidden">
-                                                            <img
-                                                                src={
-                                                                    comp.image_path.startsWith('/')
-                                                                        ? comp.image_path
-                                                                        : `/storage/${comp.image_path}`
-                                                                }
-                                                                alt={comp.name}
-                                                                className="w-full h-36 object-contain rounded-sm"
-                                                            />
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={handleExpandAll}
+                                                className="px-2.5 py-1 rounded text-[11px] font-semibold bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-800 transition-colors cursor-pointer"
+                                            >
+                                                Buka Semua
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleCollapseAll}
+                                                className="px-2.5 py-1 rounded text-[11px] font-semibold bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-800 transition-colors cursor-pointer"
+                                            >
+                                                Tutup Semua
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Daftar Kompensasi (Compact Accordion) */}
+                                    <div className="space-y-2.5">
+                                        {analysis.compensations.map((comp) => {
+                                            const isOpen = openCompIds.includes(comp.id);
+                                            const overactiveList = splitItems(comp.overactive_muscles);
+                                            const underactiveList = splitItems(comp.underactive_muscles);
+                                            const injuriesList = splitItems(comp.possible_injuries);
+
+                                            return (
+                                                <div
+                                                    key={comp.id}
+                                                    className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md shadow-2xs overflow-hidden transition-all"
+                                                >
+                                                    {/* Header Bar Kompensasi (Clickable Accordion Trigger) */}
+                                                    <div
+                                                        onClick={() => toggleComp(comp.id)}
+                                                        className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 bg-slate-50/70 dark:bg-zinc-900/50 hover:bg-slate-100/80 dark:hover:bg-zinc-900 transition-colors cursor-pointer flex items-center justify-between gap-3 text-left select-none"
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                                e.preventDefault();
+                                                                toggleComp(comp.id);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                            <span className="text-slate-400 dark:text-zinc-500 shrink-0">
+                                                                <ChevronDown
+                                                                    size={16}
+                                                                    className={`transform transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                                                                />
+                                                            </span>
+
+                                                            {comp.image_path && (
+                                                                <img
+                                                                    src={
+                                                                        comp.image_path.startsWith('/')
+                                                                            ? comp.image_path
+                                                                            : `/storage/${comp.image_path}`
+                                                                    }
+                                                                    alt={comp.name}
+                                                                    className="w-8 h-8 rounded object-contain bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shrink-0 p-0.5"
+                                                                />
+                                                            )}
+
+                                                            <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+                                                                <span className="text-[10px] sm:text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-tight">
+                                                                    {comp.category}
+                                                                </span>
+                                                                <span className="text-slate-300 dark:text-zinc-700 font-bold">•</span>
+                                                                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                                                                    {comp.name}
+                                                                </h4>
+                                                                {comp.checkpoint && (
+                                                                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                                                                        ({comp.checkpoint})
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-2 text-[11px] shrink-0">
+                                                            {overactiveList.length > 0 && (
+                                                                <span className="font-semibold text-rose-600 dark:text-rose-400">
+                                                                    {overactiveList.length} Overactive
+                                                                </span>
+                                                            )}
+                                                            {overactiveList.length > 0 && underactiveList.length > 0 && (
+                                                                <span className="text-slate-300 dark:text-zinc-750">•</span>
+                                                            )}
+                                                            {underactiveList.length > 0 && (
+                                                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                                                    {underactiveList.length} Underactive
+                                                                </span>
+                                                            )}
+                                                            <span className="hidden sm:inline text-slate-300 dark:text-zinc-750">•</span>
+                                                            <span className="hidden sm:inline text-slate-500 dark:text-zinc-400 font-medium">
+                                                                4 Fase NASM
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Detail Kompensasi (Hanya muncul jika Terbuka) */}
+                                                    {isOpen && (
+                                                        <div className="p-3.5 sm:p-4 border-t border-slate-200 dark:border-zinc-800 grid grid-cols-1 lg:grid-cols-12 gap-4 animate-in fade-in duration-150">
+                                                            {/* Kolom Kiri Dalam: Ilustrasi Visual & Ketidakseimbangan Otot */}
+                                                            <div className="lg:col-span-5 space-y-3 lg:border-r border-slate-100 dark:border-zinc-800 lg:pr-4">
+                                                                <div className="flex items-start gap-3">
+                                                                    {comp.image_path && (
+                                                                        <div className="bg-slate-50 dark:bg-zinc-900/40 border border-slate-200 dark:border-zinc-800 rounded-md p-1.5 shrink-0">
+                                                                            <img
+                                                                                src={
+                                                                                    comp.image_path.startsWith('/')
+                                                                                        ? comp.image_path
+                                                                                        : `/storage/${comp.image_path}`
+                                                                                }
+                                                                                alt={comp.name}
+                                                                                className="w-20 h-20 sm:w-24 sm:h-24 object-contain rounded-sm"
+                                                                            />
+                                                                        </div>
+                                                                    )}
+
+                                                                    <div className="space-y-2 flex-1 min-w-0">
+                                                                        {/* Overactive Muscles */}
+                                                                        <div className="space-y-0.5">
+                                                                            <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-semibold text-[11px]">
+                                                                                <Flame size={12} className="shrink-0" />
+                                                                                <span>Overactive (Tegang)</span>
+                                                                            </div>
+                                                                            {overactiveList.length > 0 ? (
+                                                                                <p className="text-[11px] text-slate-700 dark:text-zinc-300 leading-relaxed font-normal">
+                                                                                    {overactiveList.join(', ')}
+                                                                                </p>
+                                                                            ) : (
+                                                                                <p className="text-[11px] text-slate-400 italic">-</p>
+                                                                            )}
+                                                                        </div>
+
+                                                                        {/* Underactive Muscles */}
+                                                                        <div className="space-y-0.5">
+                                                                            <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
+                                                                                <Dumbbell size={12} className="shrink-0" />
+                                                                                <span>Underactive (Lemah)</span>
+                                                                            </div>
+                                                                            {underactiveList.length > 0 ? (
+                                                                                <p className="text-[11px] text-slate-700 dark:text-zinc-300 leading-relaxed font-normal">
+                                                                                    {underactiveList.join(', ')}
+                                                                                </p>
+                                                                            ) : (
+                                                                                <p className="text-[11px] text-slate-400 italic">-</p>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+
+                                                                {/* Potensi Cedera */}
+                                                                {injuriesList.length > 0 && (
+                                                                    <div className="space-y-0.5 pt-1.5 border-t border-slate-100 dark:border-zinc-800/80">
+                                                                        <div className="flex items-center gap-1.5 text-slate-800 dark:text-zinc-200 font-semibold text-[11px]">
+                                                                            <ShieldAlert size={12} className="text-slate-500 dark:text-zinc-400 shrink-0" />
+                                                                            <span>Potensi Risiko Cedera</span>
+                                                                        </div>
+                                                                        <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-normal">
+                                                                            {injuriesList.join(', ')}
+                                                                        </p>
+                                                                    </div>
+                                                                )}
+
+                                                                {/* Visual Body Toggle */}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setExpandedCompVisualId(
+                                                                            expandedCompVisualId === comp.id ? null : comp.id
+                                                                        )
+                                                                    }
+                                                                    className="w-full py-1.5 px-2.5 rounded text-[11px] font-semibold flex items-center justify-center gap-1.5 border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/60 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer"
+                                                                >
+                                                                    <Activity size={12} className="text-emerald-600 dark:text-emerald-400" />
+                                                                    <span>
+                                                                        {expandedCompVisualId === comp.id
+                                                                            ? 'Sembunyikan Peta Visual'
+                                                                            : 'Lihat Peta Visual Temuan Ini'}
+                                                                    </span>
+                                                                </button>
+                                                            </div>
+
+                                                            {/* Kolom Kanan Dalam: 4-Fase Protokol Latihan Korektif */}
+                                                            <div className="lg:col-span-7 space-y-2.5">
+                                                                <div className="flex items-center gap-1.5 pb-1 border-b border-slate-100 dark:border-zinc-800">
+                                                                    <Zap size={13} className="text-emerald-600 dark:text-emerald-400" />
+                                                                    <h5 className="text-[11px] font-bold text-slate-900 dark:text-white uppercase tracking-tight">
+                                                                        Protokol Korektif (4 Fase NASM)
+                                                                    </h5>
+                                                                </div>
+
+                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                                    {/* Phase 1: Inhibit */}
+                                                                    <div className="bg-slate-50/50 dark:bg-zinc-900/30 border border-slate-200/80 dark:border-zinc-800 rounded p-2.5 flex flex-col justify-between">
+                                                                        <div>
+                                                                            <div className="flex items-center gap-1.5 pb-1.5 border-b border-slate-200/60 dark:border-zinc-800">
+                                                                                <span className="w-4 h-4 rounded bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                                                                    1
+                                                                                </span>
+                                                                                <div className="flex items-baseline gap-1.5">
+                                                                                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                                        Inhibit
+                                                                                    </span>
+                                                                                    <span className="text-[10px] text-slate-500">
+                                                                                        SMR
+                                                                                    </span>
+                                                                                </div>
+                                                                            </div>
+                                                                            <ul className="space-y-0.5 text-[11px] text-slate-700 dark:text-zinc-300 mt-2">
+                                                                                {splitItems(comp.exercises_smr).map((m, i) => (
+                                                                                    <li key={i} className="flex items-start gap-1 leading-snug">
+                                                                                        <span className="text-emerald-500 mt-0.5 shrink-0">•</span>
+                                                                                        <span>{m}</span>
+                                                                                    </li>
+                                                                                ))}
+                                                                            </ul>
+                                                                        </div>
+                                                                        {comp.image_smr && (
+                                                                            <img
+                                                                                src={comp.image_smr.startsWith('/') ? comp.image_smr : `/storage/${comp.image_smr}`}
+                                                                                alt="SMR"
+                                                                                className="mt-2 h-12 w-auto max-w-full object-contain rounded border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-0.5"
+                                                                            />
+                                                                        )}
+                                                                    </div>
+
+                                                                    {/* Phase 2: Lengthen */}
+                                                                    <div className="bg-slate-50/50 dark:bg-zinc-900/30 border border-slate-200/80 dark:border-zinc-800 rounded p-2.5 flex flex-col justify-between">
+                                                                        <div>
+                                                                            <div className="flex items-center gap-1.5 pb-1.5 border-b border-slate-200/60 dark:border-zinc-800">
+                                                                                <span className="w-4 h-4 rounded bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                                                                    2
+                                                                                </span>
+                                                                                <div className="flex items-baseline gap-1.5">
+                                                                                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                                        Lengthen
+                                                                                    </span>
+                                                                                    <span className="text-[10px] text-slate-500">
+                                                                                        Stretching
+                                                                                    </span>
+                                                                                </div>
+                                                                            </div>
+                                                                            <ul className="space-y-0.5 text-[11px] text-slate-700 dark:text-zinc-300 mt-2">
+                                                                                {splitItems(comp.exercises_stretching).map((m, i) => (
+                                                                                    <li key={i} className="flex items-start gap-1 leading-snug">
+                                                                                        <span className="text-emerald-500 mt-0.5 shrink-0">•</span>
+                                                                                        <span>{m}</span>
+                                                                                    </li>
+                                                                                ))}
+                                                                            </ul>
+                                                                        </div>
+                                                                        {comp.image_stretching && (
+                                                                            <img
+                                                                                src={comp.image_stretching.startsWith('/') ? comp.image_stretching : `/storage/${comp.image_stretching}`}
+                                                                                alt="Stretching"
+                                                                                className="mt-2 h-12 w-auto max-w-full object-contain rounded border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-0.5"
+                                                                            />
+                                                                        )}
+                                                                    </div>
+
+                                                                    {/* Phase 3: Activate */}
+                                                                    <div className="bg-slate-50/50 dark:bg-zinc-900/30 border border-slate-200/80 dark:border-zinc-800 rounded p-2.5 flex flex-col justify-between">
+                                                                        <div>
+                                                                            <div className="flex items-center gap-1.5 pb-1.5 border-b border-slate-200/60 dark:border-zinc-800">
+                                                                                <span className="w-4 h-4 rounded bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                                                                    3
+                                                                                </span>
+                                                                                <div className="flex items-baseline gap-1.5">
+                                                                                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                                        Activate
+                                                                                    </span>
+                                                                                    <span className="text-[10px] text-slate-500">
+                                                                                        Isometrik
+                                                                                    </span>
+                                                                                </div>
+                                                                            </div>
+                                                                            <ul className="space-y-0.5 text-[11px] text-slate-700 dark:text-zinc-300 mt-2">
+                                                                                {splitItems(comp.exercises_isometrics).map((m, i) => (
+                                                                                    <li key={i} className="flex items-start gap-1 leading-snug">
+                                                                                        <span className="text-emerald-500 mt-0.5 shrink-0">•</span>
+                                                                                        <span>{m}</span>
+                                                                                    </li>
+                                                                                ))}
+                                                                            </ul>
+                                                                        </div>
+                                                                        {comp.image_isometrics && (
+                                                                            <img
+                                                                                src={comp.image_isometrics.startsWith('/') ? comp.image_isometrics : `/storage/${comp.image_isometrics}`}
+                                                                                alt="Isometrics"
+                                                                                className="mt-2 h-12 w-auto max-w-full object-contain rounded border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-0.5"
+                                                                            />
+                                                                        )}
+                                                                    </div>
+
+                                                                    {/* Phase 4: Integrate */}
+                                                                    <div className="bg-slate-50/50 dark:bg-zinc-900/30 border border-slate-200/80 dark:border-zinc-800 rounded p-2.5 flex flex-col justify-between">
+                                                                        <div>
+                                                                            <div className="flex items-center gap-1.5 pb-1.5 border-b border-slate-200/60 dark:border-zinc-800">
+                                                                                <span className="w-4 h-4 rounded bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                                                                    4
+                                                                                </span>
+                                                                                <div className="flex items-baseline gap-1.5">
+                                                                                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                                        Integrate
+                                                                                    </span>
+                                                                                    <span className="text-[10px] text-slate-500">
+                                                                                        Integrasi
+                                                                                    </span>
+                                                                                </div>
+                                                                            </div>
+                                                                            <ul className="space-y-0.5 text-[11px] text-slate-700 dark:text-zinc-300 mt-2">
+                                                                                {splitItems(comp.exercises_integrated).map((m, i) => (
+                                                                                    <li key={i} className="flex items-start gap-1 leading-snug">
+                                                                                        <span className="text-emerald-500 mt-0.5 shrink-0">•</span>
+                                                                                        <span>{m}</span>
+                                                                                    </li>
+                                                                                ))}
+                                                                            </ul>
+                                                                        </div>
+                                                                        {comp.image_integrated && (
+                                                                            <img
+                                                                                src={comp.image_integrated.startsWith('/') ? comp.image_integrated : `/storage/${comp.image_integrated}`}
+                                                                                alt="Integrated"
+                                                                                className="mt-2 h-12 w-auto max-w-full object-contain rounded border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-0.5"
+                                                                            />
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Full-width Peta Visual jika diaktifkan (Kanan Kiri: Risiko Cedera & Ketidakseimbangan Otot) */}
+                                                            {expandedCompVisualId === comp.id && (
+                                                                <div className="lg:col-span-12 p-3 bg-slate-50/70 dark:bg-zinc-900/40 rounded-md border border-slate-200 dark:border-zinc-800 animate-in fade-in">
+                                                                    <BodyMuscleVisualizer
+                                                                        overactiveMuscles={comp.overactive_muscles}
+                                                                        underactiveMuscles={comp.underactive_muscles}
+                                                                        possibleInjuries={comp.possible_injuries}
+                                                                        category={comp.category}
+                                                                        checkpoint={comp.checkpoint}
+                                                                        compact={false}
+                                                                        gender={athlete.gender}
+                                                                        showModeSwitcher={true}
+                                                                    />
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     )}
-
-                                                    <div className="space-y-2 text-xs">
-                                                        {/* Overactive */}
-                                                        <div className="bg-slate-50 dark:bg-zinc-900/40 rounded-md p-3 border border-slate-200/80 dark:border-zinc-800 space-y-1">
-                                                            <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-semibold text-[11px]">
-                                                                <Flame size={13} className="shrink-0" />
-                                                                <span>Otot Overactive (Tegang)</span>
-                                                            </div>
-                                                            <p className="text-slate-700 dark:text-zinc-300 font-medium leading-relaxed">
-                                                                {splitItems(comp.overactive_muscles).join(', ') || '-'}
-                                                            </p>
-                                                        </div>
-
-                                                        {/* Underactive */}
-                                                        <div className="bg-slate-50 dark:bg-zinc-900/40 rounded-md p-3 border border-slate-200/80 dark:border-zinc-800 space-y-1">
-                                                            <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
-                                                                <Dumbbell size={13} className="shrink-0" />
-                                                                <span>Otot Underactive (Lemah)</span>
-                                                            </div>
-                                                            <p className="text-slate-700 dark:text-zinc-300 font-medium leading-relaxed">
-                                                                {splitItems(comp.underactive_muscles).join(', ') || '-'}
-                                                            </p>
-                                                        </div>
-
-                                                        {/* Potensi Cedera */}
-                                                        <div className="bg-slate-50 dark:bg-zinc-900/40 rounded-md p-3 border border-slate-200/80 dark:border-zinc-800 space-y-1">
-                                                            <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold text-[11px]">
-                                                                <ShieldAlert size={13} className="shrink-0" />
-                                                                <span>Potensi Cedera</span>
-                                                            </div>
-                                                            <p className="text-slate-700 dark:text-zinc-300 font-medium leading-relaxed">
-                                                                {splitItems(comp.possible_injuries).join(', ') || '-'}
-                                                            </p>
-                                                        </div>
-
-                                                        {/* Visual Body Toggle for this compensation */}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setExpandedCompVisualId(expandedCompVisualId === comp.id ? null : comp.id)}
-                                                            className="w-full py-1.5 px-2.5 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900/80 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
-                                                        >
-                                                            <Activity size={12} className="text-emerald-600 dark:text-emerald-400" />
-                                                            <span>{expandedCompVisualId === comp.id ? 'Sembunyikan Peta Visual' : 'Lihat Peta Visual Temuan Ini'}</span>
-                                                        </button>
-
-                                                        {expandedCompVisualId === comp.id && (
-                                                            <div className="p-3 bg-white dark:bg-zinc-950 rounded-md border border-slate-200 dark:border-zinc-800 animate-in fade-in">
-                                                                <BodyMuscleVisualizer
-                                                                    overactiveMuscles={comp.overactive_muscles}
-                                                                    underactiveMuscles={comp.underactive_muscles}
-                                                                    possibleInjuries={comp.possible_injuries}
-                                                                    category={comp.category}
-                                                                    checkpoint={comp.checkpoint}
-                                                                    compact={true}
-                                                                    gender={athlete.gender}
-                                                                    showModeSwitcher={true}
-                                                                />
-                                                            </div>
-                                                        )}
-                                                    </div>
                                                 </div>
-
-                                                {/* Kolom Kanan Dalam: 4-Fase Protokol Latihan Korektif */}
-                                                <div className="lg:col-span-8 space-y-3">
-                                                    <div className="flex items-center gap-2 pb-1 border-b border-slate-100 dark:border-zinc-800">
-                                                        <Zap size={14} className="text-emerald-600 dark:text-emerald-400" />
-                                                        <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-tight">
-                                                            Protokol Korektif (4 Fase NASM)
-                                                        </h4>
-                                                    </div>
-
-                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                        {/* Phase 1: Inhibit */}
-                                                        <div className="bg-slate-50/50 dark:bg-zinc-900/30 border border-slate-200/80 dark:border-zinc-800 rounded-md p-3 flex flex-col justify-between">
-                                                            <div>
-                                                                <div className="flex items-center gap-2 pb-2 border-b border-slate-200/60 dark:border-zinc-800">
-                                                                    <span className="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold flex items-center justify-center shrink-0">
-                                                                        1
-                                                                    </span>
-                                                                    <div>
-                                                                        <h5 className="text-xs font-bold text-slate-900 dark:text-white">
-                                                                            Inhibit
-                                                                        </h5>
-                                                                        <span className="text-[10px] text-slate-500">
-                                                                            Self-Myofascial Release (SMR)
-                                                                        </span>
-                                                                    </div>
-                                                                </div>
-                                                                <ul className="space-y-1 text-xs text-slate-700 dark:text-zinc-300 mt-2.5">
-                                                                    {splitItems(comp.exercises_smr).map((m, i) => (
-                                                                        <li key={i} className="flex items-start gap-1.5 leading-snug">
-                                                                            <span className="text-emerald-500 mt-0.5">•</span>
-                                                                            <span>{m}</span>
-                                                                        </li>
-                                                                    ))}
-                                                                </ul>
-                                                            </div>
-                                                            {comp.image_smr && (
-                                                                <img
-                                                                    src={comp.image_smr.startsWith('/') ? comp.image_smr : `/storage/${comp.image_smr}`}
-                                                                    alt="SMR"
-                                                                    className="mt-3 w-full max-h-24 object-contain rounded border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
-                                                                />
-                                                            )}
-                                                        </div>
-
-                                                        {/* Phase 2: Lengthen */}
-                                                        <div className="bg-slate-50/50 dark:bg-zinc-900/30 border border-slate-200/80 dark:border-zinc-800 rounded-md p-3 flex flex-col justify-between">
-                                                            <div>
-                                                                <div className="flex items-center gap-2 pb-2 border-b border-slate-200/60 dark:border-zinc-800">
-                                                                    <span className="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold flex items-center justify-center shrink-0">
-                                                                        2
-                                                                    </span>
-                                                                    <div>
-                                                                        <h5 className="text-xs font-bold text-slate-900 dark:text-white">
-                                                                            Lengthen
-                                                                        </h5>
-                                                                        <span className="text-[10px] text-slate-500">
-                                                                            Peregangan Statis / Dinamis
-                                                                        </span>
-                                                                    </div>
-                                                                </div>
-                                                                <ul className="space-y-1 text-xs text-slate-700 dark:text-zinc-300 mt-2.5">
-                                                                    {splitItems(comp.exercises_stretching).map((m, i) => (
-                                                                        <li key={i} className="flex items-start gap-1.5 leading-snug">
-                                                                            <span className="text-emerald-500 mt-0.5">•</span>
-                                                                            <span>{m}</span>
-                                                                        </li>
-                                                                    ))}
-                                                                </ul>
-                                                            </div>
-                                                            {comp.image_stretching && (
-                                                                <img
-                                                                    src={comp.image_stretching.startsWith('/') ? comp.image_stretching : `/storage/${comp.image_stretching}`}
-                                                                    alt="Stretching"
-                                                                    className="mt-3 w-full max-h-24 object-contain rounded border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
-                                                                />
-                                                            )}
-                                                        </div>
-
-                                                        {/* Phase 3: Activate */}
-                                                        <div className="bg-slate-50/50 dark:bg-zinc-900/30 border border-slate-200/80 dark:border-zinc-800 rounded-md p-3 flex flex-col justify-between">
-                                                            <div>
-                                                                <div className="flex items-center gap-2 pb-2 border-b border-slate-200/60 dark:border-zinc-800">
-                                                                    <span className="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold flex items-center justify-center shrink-0">
-                                                                        3
-                                                                    </span>
-                                                                    <div>
-                                                                        <h5 className="text-xs font-bold text-slate-900 dark:text-white">
-                                                                            Activate
-                                                                        </h5>
-                                                                        <span className="text-[10px] text-slate-500">
-                                                                            Aktivasi Isometrik
-                                                                        </span>
-                                                                    </div>
-                                                                </div>
-                                                                <ul className="space-y-1 text-xs text-slate-700 dark:text-zinc-300 mt-2.5">
-                                                                    {splitItems(comp.exercises_isometrics).map((m, i) => (
-                                                                        <li key={i} className="flex items-start gap-1.5 leading-snug">
-                                                                            <span className="text-emerald-500 mt-0.5">•</span>
-                                                                            <span>{m}</span>
-                                                                        </li>
-                                                                    ))}
-                                                                </ul>
-                                                            </div>
-                                                            {comp.image_isometrics && (
-                                                                <img
-                                                                    src={comp.image_isometrics.startsWith('/') ? comp.image_isometrics : `/storage/${comp.image_isometrics}`}
-                                                                    alt="Isometrics"
-                                                                    className="mt-3 w-full max-h-24 object-contain rounded border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
-                                                                />
-                                                            )}
-                                                        </div>
-
-                                                        {/* Phase 4: Integrate */}
-                                                        <div className="bg-slate-50/50 dark:bg-zinc-900/30 border border-slate-200/80 dark:border-zinc-800 rounded-md p-3 flex flex-col justify-between">
-                                                            <div>
-                                                                <div className="flex items-center gap-2 pb-2 border-b border-slate-200/60 dark:border-zinc-800">
-                                                                    <span className="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold flex items-center justify-center shrink-0">
-                                                                        4
-                                                                    </span>
-                                                                    <div>
-                                                                        <h5 className="text-xs font-bold text-slate-900 dark:text-white">
-                                                                            Integrate
-                                                                        </h5>
-                                                                        <span className="text-[10px] text-slate-500">
-                                                                            Integrasi Fungsional
-                                                                        </span>
-                                                                    </div>
-                                                                </div>
-                                                                <ul className="space-y-1 text-xs text-slate-700 dark:text-zinc-300 mt-2.5">
-                                                                    {splitItems(comp.exercises_integrated).map((m, i) => (
-                                                                        <li key={i} className="flex items-start gap-1.5 leading-snug">
-                                                                            <span className="text-emerald-500 mt-0.5">•</span>
-                                                                            <span>{m}</span>
-                                                                        </li>
-                                                                    ))}
-                                                                </ul>
-                                                            </div>
-                                                            {comp.image_integrated && (
-                                                                <img
-                                                                    src={comp.image_integrated.startsWith('/') ? comp.image_integrated : `/storage/${comp.image_integrated}`}
-                                                                    alt="Integrated"
-                                                                    className="mt-3 w-full max-h-24 object-contain rounded border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
-                                                                />
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
+                                            );
+                                        })}
+                                    </div>
 
                                     {analysis.compensations.length === 0 && (
                                         <div className="p-8 text-center bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md shadow-2xs space-y-2">
@@ -642,16 +829,31 @@ export default function DpaShow({
                                         </div>
                                     )}
 
-                                    {/* ─── DOKUMENTASI POSTUR DI BAWAH ANALISIS ─── */}
-                                    <div className="pt-2">
-                                        <AthleteGallery
-                                            athlete={athlete}
-                                            galleries={galleries}
-                                            title="Dokumentasi &amp; Galeri Postur PMA"
-                                            subtitle="Foto pengujian postur (Overhead Squat, Single Leg Squat, dll), analisis sudut derajat dan observasi visual."
-                                            canManage={true}
-                                        />
-                                    </div>
+                                    {/* Link Cepat ke Galeri Postur (menggantikan duplikasi galeri penuh yang memperpanjang scroll) */}
+                                    {galleries.length > 0 && (
+                                        <div className="pt-1 flex items-center justify-between p-3 bg-slate-50 dark:bg-zinc-900/40 border border-slate-200 dark:border-zinc-800 rounded-md">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="w-7 h-7 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                                    <Camera size={14} />
+                                                </div>
+                                                <div>
+                                                    <p className="text-xs font-bold text-slate-900 dark:text-white">
+                                                        Dokumentasi Foto Postur ({galleries.length} Foto)
+                                                    </p>
+                                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                                        Tersedia di tab galeri dengan pengukuran goniometri digital
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab('gallery')}
+                                                className="text-xs font-semibold px-2.5 py-1 rounded bg-white dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-zinc-800 transition-colors cursor-pointer shrink-0"
+                                            >
+                                                Buka Galeri →
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* ═══════════════════════════════════════
@@ -882,7 +1084,7 @@ export default function DpaShow({
                                 </div>
                                 <div className="space-y-1.5">
                                     <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                                        Belum Ada Data Asesmen PMA
+                                        Belum Ada Data Asesmen DPA
                                     </h3>
                                     <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
                                         Atlet ini belum memiliki data evaluasi postur dinamis. Mulai input temuan kompensasi gerakan sekarang.
@@ -901,13 +1103,13 @@ export default function DpaShow({
                     </div>
                 )}
 
-                {/* ─── TAB 2: GALERI POSTUR PMA ─── */}
+                {/* ─── TAB 2: GALERI POSTUR DPA ─── */}
                 {activeTab === 'gallery' && (
                     <div className="space-y-4">
                         <AthleteGallery
                             athlete={athlete}
                             galleries={galleries}
-                            title="Dokumentasi &amp; Galeri Postur PMA"
+                            title="Dokumentasi &amp; Galeri Postur DPA"
                             subtitle="Unggah foto postur atlet, lakukan pengukuran sudut derajat (goniometri digital), dan simpan hasil observasi klinis."
                             canManage={true}
                         />

@@ -91,7 +91,7 @@ export default function AthleteIndex({
         remove_photo: boolean;
         is_active: boolean;
     }>({
-        athlete_code: `PMA-${new Date().getFullYear()}-${String(totalCount + 1).padStart(3, '0')}`,
+        athlete_code: `DPA-${new Date().getFullYear()}-${String(totalCount + 1).padStart(3, '0')}`,
         full_name: '',
         gender: 'L',
         age: '20',
@@ -134,7 +134,7 @@ export default function AthleteIndex({
         clearErrors();
         setPhotoPreview(null);
         reset();
-        setData('athlete_code', `PMA-${new Date().getFullYear()}-${String(totalCount + 1).padStart(3, '0')}`);
+        setData('athlete_code', `DPA-${new Date().getFullYear()}-${String(totalCount + 1).padStart(3, '0')}`);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
@@ -191,7 +191,7 @@ export default function AthleteIndex({
     };
 
     const handleDelete = (ath: AthleteItem) => {
-        if (confirm(`Apakah Anda yakin ingin menghapus atlet "${ath.full_name}" (${ath.athlete_code}) beserta seluruh riwayat asesmen PMA miliknya?`)) {
+        if (confirm(`Apakah Anda yakin ingin menghapus atlet "${ath.full_name}" (${ath.athlete_code}) beserta seluruh riwayat asesmen DPA miliknya?`)) {
             router.delete(route('athletes.destroy', ath.athlete_code || ath.id), {
                 preserveScroll: true,
                 onSuccess: () => {
@@ -229,7 +229,7 @@ export default function AthleteIndex({
 
     return (
         <AuthenticatedLayout>
-            <Head title="Kelola Atlet - Athlete PMA" />
+            <Head title="Kelola Atlet - Athlete DPA" />
 
             <div className="space-y-5 pb-12 w-full">
                 <PageHeader
@@ -239,7 +239,7 @@ export default function AthleteIndex({
                             Kelola Data <span className="text-emerald-600 dark:text-emerald-400">Atlet</span>
                         </>
                     }
-                    description="Manajemen profil atlet terpadu, data antropometri, dan riwayat Postural & Movement Assessment (PMA)."
+                    description="Manajemen profil atlet terpadu, data antropometri, dan riwayat Dynamic Postural Assessment (DPA)."
                     actions={
                         <form onSubmit={handleSearch} className="relative w-full sm:w-64">
                             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -369,7 +369,7 @@ export default function AthleteIndex({
                                     <input
                                         type="text"
                                         required
-                                        placeholder="PMA-2026-001"
+                                        placeholder="DPA-2026-001"
                                         value={data.athlete_code}
                                         onChange={(e) => setData('athlete_code', e.target.value)}
                                         className="w-full px-2.5 py-1.5 bg-slate-50/70 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md text-xs font-mono text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-500"
@@ -558,7 +558,7 @@ export default function AthleteIndex({
                                     Tidak Ada Data Atlet
                                 </h4>
                                 <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
-                                    Gunakan formulir di sebelah kiri untuk menambahkan atlet baru ke sistem PMA.
+                                    Gunakan formulir di sebelah kiri untuk menambahkan atlet baru ke sistem DPA.
                                 </p>
                             </div>
                         ) : (
@@ -662,12 +662,12 @@ export default function AthleteIndex({
                                                 </div>
                                             </div>
 
-                                            {/* Footer: Sesi PMA & Action Buttons */}
+                                            {/* Footer: Sesi DPA & Action Buttons */}
                                             <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px]">
                                                 <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                                                     <Activity size={12} className={ath.dpa_assessments_count > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'} />
                                                     <span className="font-semibold text-slate-700 dark:text-slate-300 text-[10.5px]">
-                                                        {ath.dpa_assessments_count} Sesi PMA
+                                                        {ath.dpa_assessments_count} Sesi DPA
                                                     </span>
                                                     {lastAssessment && (
                                                         <span className="text-[9.5px] text-slate-400">
@@ -687,7 +687,7 @@ export default function AthleteIndex({
                                                         href={route('dpa.athletes.show', ath.athlete_code || ath.id)}
                                                         className="px-2.5 py-1 rounded text-[10.5px] font-bold text-white dark:text-black bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 transition-colors shadow-2xs"
                                                     >
-                                                        + Uji PMA
+                                                        + Uji DPA
                                                     </Link>
                                                 </div>
                                             </div>

@@ -99,17 +99,9 @@ class TrainingProgramController extends Controller
             'items' => [],
         ];
 
-        // If generated from DPA Assessment
-        if ($assessmentId || $selectedAthleteId) {
-            $assessment = null;
-            if ($assessmentId) {
-                $assessment = DpaAssessment::with('details.compensation.exercises')->find($assessmentId);
-            } elseif ($selectedAthleteId) {
-                $assessment = DpaAssessment::with('details.compensation.exercises')
-                    ->where('athlete_id', $selectedAthleteId)
-                    ->latest()
-                    ->first();
-            }
+        // If explicitly generated from DPA Assessment (e.g., via "Generate Program Latihan" button)
+        if ($assessmentId) {
+            $assessment = DpaAssessment::with('details.compensation.exercises')->find($assessmentId);
 
             if ($assessment) {
                 $initialData['dpa_assessment_id'] = $assessment->id;
@@ -167,7 +159,7 @@ class TrainingProgramController extends Controller
                                         'rest_seconds' => null,
                                         'frequency' => null,
                                         'intensity' => null,
-                                        'coaching_cues' => "Jaga postur dan alignment tubuh selama melakukan gerakan {$ex->name}.",
+                                        'coaching_cues' => null,
                                         'sort_order' => $sortOrder++,
                                     ];
                                 }
@@ -226,7 +218,7 @@ class TrainingProgramController extends Controller
                                 'rest_seconds' => null,
                                 'frequency' => null,
                                 'intensity' => null,
-                                'coaching_cues' => "Jaga postur dan alignment tubuh selama gerakan {$cleanName}.",
+                                'coaching_cues' => null,
                                 'sort_order' => $sortOrder++,
                             ];
                         }
@@ -237,7 +229,12 @@ class TrainingProgramController extends Controller
                 $initialData['target_muscles_overactive'] = array_values(array_unique($overactiveMuscles));
                 $initialData['target_muscles_underactive'] = array_values(array_unique($underactiveMuscles));
                 $initialData['items'] = $generatedItems;
-                $initialData['description'] = "Program latihan korektif postur disusun berdasarkan temuan asesmen DPA (" . count($targetCompNames) . " kompensasi). Memuat " . count($generatedItems) . " gerakan terstruktur dalam 4 fase NASM.";
+            }
+        } elseif ($selectedAthleteId) {
+            $athlete = Athlete::find($selectedAthleteId);
+            if ($athlete) {
+                $initialData['athlete_id'] = $athlete->id;
+                $initialData['name'] = "Sesi Latihan • " . $athlete->full_name . " (" . date('d M Y') . ")";
             }
         }
 

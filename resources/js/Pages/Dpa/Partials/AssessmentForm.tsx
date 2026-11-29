@@ -52,12 +52,20 @@ export default function AssessmentForm({
     isEditMode,
     cancelEdit,
 }: AssessmentFormProps) {
-    const categories = [
-        'Anterior View',
-        'Lateral View',
-        'Posterior View',
-        'Single Leg',
-    ];
+    const categories = useMemo(() => {
+        const defaultCats = [
+            'Anterior View',
+            'Lateral View',
+            'Posterior View',
+            'Single Leg',
+            'Single Leg Kanan',
+            'Single Leg Kiri',
+        ];
+        const dynamicCats = compensations.map((c) => c.category);
+        return Array.from(new Set([...defaultCats, ...dynamicCats])).filter((cat) =>
+            compensations.some((c) => c.category === cat)
+        );
+    }, [compensations]);
 
     const handleCheckboxChange = (compensationId: number) => {
         const selected = data.compensations || [];
@@ -231,10 +239,10 @@ export default function AssessmentForm({
                                 ) : (
                                     <Calendar size={14} className="text-emerald-600 dark:text-emerald-400" />
                                 )}
-                                <span>{isEditMode ? 'Perbarui Evaluasi PMA' : 'Form Evaluasi Baru'}</span>
+                                <span>{isEditMode ? 'Perbarui Evaluasi DPA' : 'Form Evaluasi Baru'}</span>
                             </h3>
                             <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                                {isEditMode ? 'Edit temuan asesmen postur' : 'Simpan catatan evaluasi postur & gerak (PMA)'}
+                                {isEditMode ? 'Edit temuan asesmen postur' : 'Simpan catatan evaluasi postur & gerak (DPA)'}
                             </p>
                         </div>
 
@@ -353,7 +361,7 @@ export default function AssessmentForm({
                                     className="w-full inline-flex items-center justify-center rounded-md text-xs font-bold bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white shadow-2xs h-9 px-4 gap-1.5 cursor-pointer transition-all disabled:opacity-50"
                                 >
                                     <Save size={14} className="stroke-[2.5]" />
-                                    <span>{isEditMode ? 'Perbarui Evaluasi' : 'Simpan Evaluasi PMA'}</span>
+                                    <span>{isEditMode ? 'Perbarui Evaluasi' : 'Simpan Evaluasi DPA'}</span>
                                 </button>
 
                                 {isEditMode && (

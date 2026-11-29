@@ -68,13 +68,13 @@ export default function Navbar() {
                     {/* Brand & Left Links */}
                     <div className="flex items-center gap-8">
                         <Link href={route('dashboard')} className="flex items-center gap-3 group">
-                            <ApplicationLogo className="w-16 transition-transform group-hover:scale-105" />
+                            <ApplicationLogo className="h-8 w-auto max-w-[120px] transition-transform group-hover:scale-105" />
                             <div className="flex flex-col">
                                 <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
-                                    Athlete <span className="text-emerald-600 dark:text-emerald-400">PMA</span>
+                                    Athlete <span className="text-emerald-600 dark:text-emerald-400">DPA</span>
                                 </span>
                                 <span className="text-[11px] text-slate-500 dark:text-zinc-400 leading-none">
-                                    Postural & Movement Assessment
+                                    Dynamic Postural Assessment
                                 </span>
                             </div>
                         </Link>
@@ -99,7 +99,7 @@ export default function Navbar() {
                                         : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'
                                 }`}
                             >
-                                Analisis PMA
+                                Analisis DPA
                             </Link>
 
                             <Link
@@ -322,7 +322,7 @@ export default function Navbar() {
                             href={route('dpa.index')}
                             className="px-3 py-2 rounded-md text-sm font-semibold hover:bg-slate-100 dark:hover:bg-zinc-900"
                         >
-                            Analisis PMA
+                            Analisis DPA
                         </Link>
                         <Link
                             href={route('training-programs.index')}

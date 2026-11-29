@@ -7,6 +7,7 @@ use App\Models\DpaAssessment;
 use App\Models\DpaAssessmentDetail;
 use App\Models\DpaCompensation;
 use App\Models\Exercise;
+use App\Models\TrainingProgram;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,6 +22,8 @@ class DashboardController extends Controller
         $totalAssessments = DpaAssessment::count();
         $totalCompensations = DpaCompensation::count();
         $totalExercises = Exercise::count();
+        $totalTrainingPrograms = TrainingProgram::count();
+        $activeTrainingPrograms = TrainingProgram::where('status', 'active')->count();
 
         // Assessments with details count
         $allAssessments = DpaAssessment::withCount('details')->get();
@@ -242,6 +245,8 @@ class DashboardController extends Controller
                 'totalDeviationsDetected' => $totalDeviationsDetected,
                 'avgDeviations' => $avgDeviations,
                 'screeningCoverageRate' => $screeningCoverageRate,
+                'totalTrainingPrograms' => $totalTrainingPrograms,
+                'activeTrainingPrograms' => $activeTrainingPrograms,
             ],
             'assessmentTimeline' => $assessmentTimeline,
             'monthlyTrends' => $monthlyTrends,

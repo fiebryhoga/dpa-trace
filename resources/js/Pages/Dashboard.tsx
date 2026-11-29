@@ -15,6 +15,7 @@ import {
     CheckCircle2,
     TrendingUp,
     ShieldAlert,
+    AlertTriangle,
     Flame,
     Dumbbell,
     BarChart3,
@@ -23,16 +24,18 @@ import {
     Target,
     Zap,
     ChevronRight,
-    Compass,
+    CalendarCheck,
+    FolderKanban,
+    Info,
+    ExternalLink,
+    FileText,
     Sparkles,
+    Clock,
+    UserCheck,
 } from 'lucide-react';
 import {
     AreaChart,
     Area,
-    BarChart,
-    Bar,
-    LineChart,
-    Line,
     PieChart,
     Pie,
     Cell,
@@ -41,8 +44,6 @@ import {
     CartesianGrid,
     Tooltip,
     ResponsiveContainer,
-    Legend,
-    ReferenceLine,
 } from 'recharts';
 
 interface AssessmentItem {
@@ -55,10 +56,20 @@ interface AssessmentItem {
         full_name: string;
         gender: string;
         age?: number;
+        photo_path?: string;
     };
     assessor?: {
         name: string;
     };
+    details?: Array<{
+        id: number;
+        compensation?: {
+            id: number;
+            name: string;
+            category: string;
+            checkpoint: string;
+        };
+    }>;
 }
 
 interface TopCompensation {
@@ -70,6 +81,8 @@ interface TopCompensation {
         name: string;
         category: string;
         checkpoint: string;
+        overactive_muscles?: string;
+        underactive_muscles?: string;
     };
 }
 
@@ -126,6 +139,8 @@ interface DashboardProps {
         totalDeviationsDetected: number;
         avgDeviations: number;
         screeningCoverageRate: number;
+        totalTrainingPrograms?: number;
+        activeTrainingPrograms?: number;
     };
     monthlyTrends?: MonthlyTrendItem[];
     assessmentTimeline?: AssessmentTimelineItem[];
@@ -153,15 +168,19 @@ export default function Dashboard({
     const { isDark } = useTheme();
     const [distributionTab, setDistributionTab] = useState<'risk' | 'screening'>('risk');
 
-    // Custom Glassmorphism Tooltip for Recharts that adapts to Dark/Light Mode
+    const totalRisksCount = riskDistribution.reduce((acc, curr) => acc + curr.count, 0);
+
+    // Custom Glassmorphism Tooltip for Recharts
     const CustomTooltip = ({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
             return (
-                <div className="bg-slate-900/95 dark:bg-slate-900/95 text-white p-2 rounded-md shadow-xl border border-slate-700/80 text-[10px] space-y-0.5 backdrop-blur-xs min-w-[120px]">
-                    <p className="font-bold text-slate-200 border-b border-slate-700 pb-0.5 text-[10px]">{label}</p>
+                <div className="bg-slate-900/95 dark:bg-zinc-950/95 text-white p-2.5 rounded-md shadow-xl border border-slate-700/80 dark:border-zinc-800 text-[10px] space-y-1 backdrop-blur-xs min-w-[130px]">
+                    <p className="font-bold text-slate-200 border-b border-slate-700/80 dark:border-zinc-800 pb-1 text-[10.5px]">
+                        {label}
+                    </p>
                     {payload.map((entry: any, index: number) => (
-                        <div key={index} className="flex items-center justify-between gap-2.5 pt-0.5">
-                            <span className="text-[10px] flex items-center gap-1" style={{ color: entry.color }}>
+                        <div key={index} className="flex items-center justify-between gap-3 pt-0.5">
+                            <span className="text-[10px] flex items-center gap-1.5" style={{ color: entry.color }}>
                                 <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ backgroundColor: entry.color }} />
                                 {entry.name}:
                             </span>
@@ -174,695 +193,811 @@ export default function Dashboard({
         return null;
     };
 
-    // Specialized Tooltip for Session Timeline
-    const TimelineTooltip = ({ active, payload }: any) => {
-        if (active && payload && payload.length) {
-            const data = payload[0]?.payload as AssessmentTimelineItem;
-            if (data && data.sessionNumber) {
-                return (
-                    <div className="bg-slate-900/95 dark:bg-zinc-950/95 text-white p-2.5 rounded-md shadow-xl border border-slate-700/80 dark:border-zinc-800 text-[10px] space-y-1 backdrop-blur-xs min-w-[150px]">
-                        <div className="flex items-center justify-between border-b border-slate-700 dark:border-zinc-800 pb-0.5">
-                            <span className="font-bold text-emerald-400 text-[10px]">{data.sessionNumber}</span>
-                            <span className="text-[9px] text-slate-400 dark:text-zinc-400">{data.fullDate}</span>
-                        </div>
-                        <div className="pt-0.5">
-                            <p className="font-bold text-slate-100 text-[11px] truncate max-w-[140px]">{data.athleteName}</p>
-                            {data.athleteCode && <p className="text-[9px] text-slate-400">{data.athleteCode}</p>}
-                        </div>
-                        <div className="flex items-center justify-between pt-0.5 border-t border-slate-800 text-[10px]">
-                            <span className="text-slate-400">Temuan Deviasi:</span>
-                            <span className="font-bold text-white">{data.deviations} Kasus</span>
-                        </div>
-                        <div className="flex items-center justify-between text-[10px]">
-                            <span className="text-slate-400">Tingkat Risiko:</span>
-                            <span className="font-bold flex items-center gap-1" style={{ color: data.riskColor }}>
-                                <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ backgroundColor: data.riskColor }} />
-                                {data.risk}
-                            </span>
-                        </div>
-                    </div>
-                );
-            }
-            return <CustomTooltip active={active} payload={payload} label={payload[0]?.payload?.date || payload[0]?.name} />;
-        }
-        return null;
-    };
-
-    const totalRisksCount = riskDistribution.reduce((acc, curr) => acc + curr.count, 0);
-
-    // Prepare combined Muscle Comparison data for Dual Bar Chart
-    const combinedMuscleData = (() => {
-        const list: Array<{ name: string; overactive: number; underactive: number }> = [];
-        const seen = new Set<string>();
-
-        topOveractiveMuscles.forEach((m) => {
-            seen.add(m.muscle);
-            const underMatch = topUnderactiveMuscles.find((u) => u.muscle === m.muscle);
-            list.push({
-                name: m.muscle.length > 18 ? m.muscle.substring(0, 16) + '...' : m.muscle,
-                overactive: m.count,
-                underactive: underMatch ? underMatch.count : 0,
-            });
-        });
-
-        topUnderactiveMuscles.forEach((u) => {
-            if (!seen.has(u.muscle)) {
-                seen.add(u.muscle);
-                list.push({
-                    name: u.muscle.length > 18 ? u.muscle.substring(0, 16) + '...' : u.muscle,
-                    overactive: 0,
-                    underactive: u.count,
-                });
-            }
-        });
-
-        return list.slice(0, 6);
-    })();
-
-    // Prepare Top Compensations Chart data
-    const topCompChartData = topCompensations.map((c) => ({
-        name: c.compensation?.name
-            ? (c.compensation.name.length > 20 ? c.compensation.name.substring(0, 18) + '...' : c.compensation.name)
-            : `Pola #${c.dpa_compensation_id}`,
-        fullName: c.compensation?.name || `Pola #${c.dpa_compensation_id}`,
-        kasus: c.count,
-        persentase: c.percentage,
-        category: c.compensation?.category || '',
-    }));
-
-    // Athlete Screening Status Donut Data
-    const screeningStatusData = [
-        {
-            name: 'Sudah Ter-skrining',
-            count: Math.round((stats.totalAthletes * stats.screeningCoverageRate) / 100),
-            color: isDark ? '#10b981' : '#059669',
-        },
-        {
-            name: 'Belum Ter-skrining',
-            count: Math.max(0, stats.totalAthletes - Math.round((stats.totalAthletes * stats.screeningCoverageRate) / 100)),
-            color: '#94a3b8',
-        },
-    ];
+    // Calculate maximum count for checkpoint progress bars
+    const maxCheckpointCount = Math.max(1, ...checkpointDistribution.map((c) => c.count));
 
     return (
         <AuthenticatedLayout>
-            <Head title="Dashboard Analitik - Postural & Movement Assessment" />
+            <Head title="Pusat Komando Biomekanika DPA - Dashboard" />
 
-            <div className="space-y-5 pb-8">
-                {/* Header with Quick Actions */}
+            <div className="space-y-5 pb-10">
+                {/* ─── 1. PAGE HEADER & QUICK ACTIONS ─── */}
                 <PageHeader
                     title={
-                        <>
-                            Postural & Movement <span className="text-emerald-700 dark:text-emerald-400">Assessment Analytics (PMA)</span>
-                        </>
+                        <div className="flex items-center gap-2">
+                            <span>Pusat Komando Biomekanika</span>
+                            <span className="text-emerald-700 dark:text-emerald-400 font-medium text-lg">
+                                (DPA Analytics)
+                            </span>
+                        </div>
                     }
-                    description="Pusat pemantauan biomekanik atlet, evaluasi rantai kinetik & program latihan korektif • PKO Unesa x Olympus Training Surabaya"
+                    description="Sistem Terpadu Dynamic Postural Assessment & Preskripsi Latihan Korektif • PKO Unesa x Olympus Training Surabaya"
                     actions={
                         <div className="flex items-center gap-2">
                             <Link href={route('athletes.create')}>
-                                <Button variant="outline" size="sm" className="h-7 gap-1 text-[11px] rounded-md px-2.5">
-                                    <UserPlus className="h-3 w-3" />
+                                <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs rounded-md px-3">
+                                    <UserPlus className="h-3.5 w-3.5" />
                                     <span>Tambah Atlet</span>
                                 </Button>
                             </Link>
+                            <Link href={route('training-programs.index')}>
+                                <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs rounded-md px-3 hidden sm:inline-flex">
+                                    <CalendarCheck className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                                    <span>Program Latihan</span>
+                                </Button>
+                            </Link>
                             <Link href={route('dpa.index')}>
-                                <Button size="sm" className="h-7 gap-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:text-white rounded-md px-2.5 shadow-xs transition-colors">
-                                    <PlusCircle className="h-3 w-3" />
-                                    <span>Analisis PMA Baru</span>
+                                <Button size="sm" className="h-8 gap-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-md px-3.5 shadow-xs transition-colors">
+                                    <PlusCircle className="h-3.5 w-3.5" />
+                                    <span>Asesmen DPA Baru</span>
                                 </Button>
                             </Link>
                         </div>
                     }
                 />
 
-                {/* ─── 1. TOP STATS OVERVIEW CARDS (4 METRICS) ─── */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                    {/* Total Athletes */}
+                {/* ─── 2. EXECUTIVE KPI CARDS (5 METRIC STRIP) ─── */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                    {/* Card 1: Total Atlet */}
                     <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-all rounded-md">
-                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3.5">
+                            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
                                 Total Atlet Terdaftar
                             </span>
-                            <div className="p-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/60">
-                                <Users className="h-3.5 w-3.5" />
+                            <div className="p-1.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/60">
+                                <Users className="h-4 w-4" />
                             </div>
                         </CardHeader>
-                        <CardContent className="px-4 pb-3">
-                            <div className="text-xl font-bold text-slate-900 dark:text-white">
-                                {stats.totalAthletes}
+                        <CardContent className="px-4 pb-3.5">
+                            <div className="flex items-baseline justify-between">
+                                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                                    {stats.totalAthletes}
+                                </div>
+                                <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-200/60 dark:border-emerald-800/60">
+                                    {stats.screeningCoverageRate}% Ter-skrining
+                                </span>
                             </div>
-                            <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-100 dark:border-zinc-800/80 text-[10px] text-slate-500 dark:text-zinc-400">
+                            <div className="mt-2 w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+                                <div
+                                    className="bg-emerald-600 dark:bg-emerald-500 h-1.5 rounded-full transition-all duration-500"
+                                    style={{ width: `${Math.min(100, Math.max(0, stats.screeningCoverageRate))}%` }}
+                                />
+                            </div>
+                            <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 dark:border-zinc-800/80 text-[10px] text-slate-500 dark:text-zinc-400">
                                 <span className="flex items-center gap-1">
                                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-500" />
                                     {stats.activeAthletes} Aktif di Roster
                                 </span>
-                                <span className="font-semibold text-slate-700 dark:text-zinc-300">
-                                    {stats.screeningCoverageRate}% Ter-skrining
-                                </span>
+                                <Link href={route('athletes.index')} className="hover:text-emerald-600 dark:hover:text-emerald-400 font-medium">
+                                    Kelola →
+                                </Link>
                             </div>
                         </CardContent>
                     </Card>
 
-                    {/* Total PMA Sessions */}
+                    {/* Card 2: Sesi Evaluasi DPA */}
                     <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-all rounded-md">
-                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-                                Total Sesi Evaluasi PMA
+                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3.5">
+                            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                                Sesi Evaluasi DPA
                             </span>
-                            <div className="p-1 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                <Activity className="h-3.5 w-3.5" />
+                            <div className="p-1.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <Activity className="h-4 w-4" />
                             </div>
                         </CardHeader>
-                        <CardContent className="px-4 pb-3">
-                            <div className="text-xl font-bold text-slate-900 dark:text-white">
-                                {stats.totalAssessments}
+                        <CardContent className="px-4 pb-3.5">
+                            <div className="flex items-baseline justify-between">
+                                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                                    {stats.totalAssessments}
+                                </div>
+                                <span className="text-[10px] font-semibold text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">
+                                    Rata {stats.avgDeviations} deviasi/sesi
+                                </span>
                             </div>
-                            <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-100 dark:border-zinc-800/80 text-[10px] text-slate-500 dark:text-zinc-400">
-                                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                            <div className="flex items-center justify-between mt-4 pt-1.5 border-t border-slate-100 dark:border-zinc-800/80 text-[10px] text-slate-500 dark:text-zinc-400">
+                                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
                                     <CheckCircle2 className="h-3 w-3" />
-                                    Sesi Selesai
+                                    Terekam Lengkap
                                 </span>
-                                <span className="font-medium text-slate-500 dark:text-zinc-500">
-                                    Rata-rata {stats.avgDeviations} deviasi/sesi
-                                </span>
+                                <Link href={route('dpa.index')} className="hover:text-emerald-600 dark:hover:text-emerald-400 font-medium">
+                                    Buka Sesi →
+                                </Link>
                             </div>
                         </CardContent>
                     </Card>
 
-                    {/* Total Deviations Detected */}
+                    {/* Card 3: Temuan Deviasi Gerak */}
                     <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs hover:border-amber-500/50 dark:hover:border-amber-400/60 transition-all rounded-md">
-                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3.5">
+                            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
                                 Temuan Deviasi Gerak
                             </span>
-                            <div className="p-1 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                                <ShieldAlert className="h-3.5 w-3.5" />
+                            <div className="p-1.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                <ShieldAlert className="h-4 w-4" />
                             </div>
                         </CardHeader>
-                        <CardContent className="px-4 pb-3">
-                            <div className="text-xl font-bold text-slate-900 dark:text-white">
-                                {stats.totalDeviationsDetected}
-                            </div>
-                            <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-100 dark:border-zinc-800/80 text-[10px] text-slate-500 dark:text-zinc-400">
-                                <span>Dari {stats.totalCompensations} Master Pola</span>
-                                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                        <CardContent className="px-4 pb-3.5">
+                            <div className="flex items-baseline justify-between">
+                                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                                    {stats.totalDeviationsDetected}
+                                </div>
+                                <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded border border-amber-200/60 dark:border-amber-800/60">
                                     Rantai Kinetik
                                 </span>
                             </div>
+                            <div className="flex items-center justify-between mt-4 pt-1.5 border-t border-slate-100 dark:border-zinc-800/80 text-[10px] text-slate-500 dark:text-zinc-400">
+                                <span>Dari {stats.totalCompensations} Master Kompensasi</span>
+                                <Link href={route('dpa-compensations.index')} className="hover:text-amber-600 dark:hover:text-amber-400 font-medium">
+                                    Master →
+                                </Link>
+                            </div>
                         </CardContent>
                     </Card>
 
-                    {/* Corrective Exercise Library */}
+                    {/* Card 4: Program Latihan Korektif */}
                     <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs hover:border-blue-500/50 dark:hover:border-blue-400/60 transition-all rounded-md">
-                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-                                Bank Latihan Korektif
+                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3.5">
+                            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                                Program Korektif
                             </span>
-                            <div className="p-1 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                                <Zap className="h-3.5 w-3.5" />
+                            <div className="p-1.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                <CalendarCheck className="h-4 w-4" />
                             </div>
                         </CardHeader>
-                        <CardContent className="px-4 pb-3">
-                            <div className="text-xl font-bold text-slate-900 dark:text-white">
-                                {stats.totalExercises}
-                            </div>
-                            <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-500 dark:text-slate-400">
-                                <span>4 Fase Kontinu</span>
-                                <span className="font-semibold text-blue-600 dark:text-blue-400">
-                                    Inhibit • Lengthen • Active • Integrate
+                        <CardContent className="px-4 pb-3.5">
+                            <div className="flex items-baseline justify-between">
+                                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                                    {stats.totalTrainingPrograms ?? 0}
+                                </div>
+                                <span className="text-[10px] font-semibold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 px-1.5 py-0.5 rounded border border-blue-200/60 dark:border-blue-800/60">
+                                    {stats.activeTrainingPrograms ?? 0} Berjalan Aktif
                                 </span>
+                            </div>
+                            <div className="flex items-center justify-between mt-4 pt-1.5 border-t border-slate-100 dark:border-zinc-800/80 text-[10px] text-slate-500 dark:text-zinc-400">
+                                <span>4 Fase NASM Kontinu</span>
+                                <Link href={route('training-programs.index')} className="hover:text-blue-600 dark:hover:text-blue-400 font-medium">
+                                    Jadwal →
+                                </Link>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Card 5: Bank Latihan Korektif */}
+                    <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs hover:border-purple-500/50 dark:hover:border-purple-400/60 transition-all rounded-md">
+                        <CardHeader className="flex flex-row items-center justify-between pb-1 space-y-0 px-4 pt-3.5">
+                            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                                Bank Latihan Korektif
+                            </span>
+                            <div className="p-1.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                                <Dumbbell className="h-4 w-4" />
+                            </div>
+                        </CardHeader>
+                        <CardContent className="px-4 pb-3.5">
+                            <div className="flex items-baseline justify-between">
+                                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                                    {stats.totalExercises}
+                                </div>
+                                <span className="text-[10px] font-semibold text-purple-700 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50 px-1.5 py-0.5 rounded border border-purple-200/60 dark:border-purple-800/60">
+                                    Protokol Siap
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between mt-4 pt-1.5 border-t border-slate-100 dark:border-zinc-800/80 text-[10px] text-slate-500 dark:text-zinc-400">
+                                <span className="truncate">SMR • Stretch • Iso • Int</span>
+                                <Link href={route('exercises.index')} className="hover:text-purple-600 dark:hover:text-purple-400 font-medium">
+                                    Pustaka →
+                                </Link>
                             </div>
                         </CardContent>
                     </Card>
                 </div>
 
-                {/* ─── 2. CHARTS ANALYTICS GRID (3-COLUMN RESPONSIVE GRID) ─── */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {/* Card 1: Tren Aktivitas Evaluasi (Area Chart) */}
-                    <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md flex flex-col justify-between">
-                        <CardHeader className="flex flex-row items-center justify-between pb-2 pt-3 px-4 border-b border-slate-100 dark:border-zinc-800/80">
-                            <div>
-                                <CardTitle className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    <TrendingUp className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                                    <span>Tren Aktivitas Evaluasi</span>
-                                </CardTitle>
-                                <CardDescription className="text-[10px] mt-0.5 text-slate-500 dark:text-zinc-400">
-                                    Volume sesi &amp; deviasi 6 bln terakhir
-                                </CardDescription>
-                            </div>
-                            <Badge variant="outline" className="text-[9.5px] font-semibold py-0 px-1.5 border-emerald-200 bg-emerald-50/50 text-emerald-700 dark:border-emerald-800/80 dark:bg-emerald-950/40 dark:text-emerald-400">
-                                6 Bulan
-                            </Badge>
-                        </CardHeader>
-                        <CardContent className="pt-3 px-3 pb-3 flex-1 flex flex-col justify-end">
-                            <div className="h-48 w-full">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={monthlyTrends} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                                        <defs>
-                                            <linearGradient id="colorAssessmentsMonthly" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor={isDark ? '#10b981' : '#059669'} stopOpacity={0.25} />
-                                                <stop offset="95%" stopColor={isDark ? '#10b981' : '#059669'} stopOpacity={0.0} />
-                                            </linearGradient>
-                                            <linearGradient id="colorDeviationsMonthly" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.25} />
-                                                <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="stroke-slate-200/50 dark:stroke-zinc-800/50" />
-                                        <XAxis
-                                            dataKey="month"
-                                            tick={{ fontSize: 9, fill: '#64748b' }}
-                                            tickLine={false}
-                                            axisLine={{ stroke: '#cbd5e1', strokeWidth: 1 }}
-                                        />
-                                        <YAxis
-                                            tick={{ fontSize: 9, fill: '#64748b' }}
-                                            tickLine={false}
-                                            axisLine={false}
-                                            allowDecimals={false}
-                                        />
-                                        <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '3 3', strokeOpacity: 0.3 }} />
-                                        <Area
-                                            type="monotone"
-                                            dataKey="assessments"
-                                            name="Sesi Asesmen"
-                                            stroke={isDark ? '#10b981' : '#059669'}
-                                            strokeWidth={2}
-                                            fillOpacity={1}
-                                            fill="url(#colorAssessmentsMonthly)"
-                                        />
-                                        <Area
-                                            type="monotone"
-                                            dataKey="deviations"
-                                            name="Temuan Deviasi"
-                                            stroke="#f59e0b"
-                                            strokeWidth={2}
-                                            fillOpacity={1}
-                                            fill="url(#colorDeviationsMonthly)"
-                                        />
-                                    </AreaChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Card 2: Timeline Skor Sesi Atlet (Line Chart) */}
-                    <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md flex flex-col justify-between">
-                        <CardHeader className="flex flex-row items-center justify-between pb-2 pt-3 px-4 border-b border-slate-100 dark:border-zinc-800/80">
-                            <div>
-                                <CardTitle className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    <Activity className="h-3.5 w-3.5 text-emerald-500" />
-                                    <span>Timeline Skor Sesi Atlet</span>
-                                </CardTitle>
-                                <CardDescription className="text-[10px] mt-0.5 text-slate-500">
-                                    Riwayat deviasi &amp; batas risiko
-                                </CardDescription>
-                            </div>
-                            <Badge variant="outline" className="text-[9.5px] font-semibold py-0 px-1.5">
-                                {assessmentTimeline.length} Sesi
-                            </Badge>
-                        </CardHeader>
-                        <CardContent className="pt-3 px-3 pb-3 flex-1 flex flex-col justify-end">
-                            <div className="h-48 w-full">
-                                {assessmentTimeline.length === 0 ? (
-                                    <div className="h-full flex items-center justify-center text-[11px] text-slate-400 italic">
-                                        Belum ada riwayat sesi asesmen.
+                {/* ─── 3. MAIN ASYMMETRIC BENTO GRID (8 COLS LEFT, 4 COLS RIGHT) ─── */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    {/* ════════════════ LEFT COLUMN (8 COLS) ════════════════ */}
+                    <div className="lg:col-span-8 space-y-5">
+                        {/* Section 1: Sesi Evaluasi Biomekanika Terkini (Recent Assessments) */}
+                        <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md">
+                            <CardHeader className="pb-3 pt-3.5 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                        <span>Sesi Evaluasi Biomekanika Terkini</span>
+                                    </CardTitle>
+                                    <CardDescription className="text-xs mt-0.5 text-slate-500 dark:text-zinc-400">
+                                        Riwayat rekaman evaluasi postur atlet, status deviasi &amp; tindak lanjut
+                                    </CardDescription>
+                                </div>
+                                <Link href={route('dpa.index')}>
+                                    <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-slate-600 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 px-2">
+                                        <span>Lihat Semua Sesi</span>
+                                        <ChevronRight className="h-3 w-3" />
+                                    </Button>
+                                </Link>
+                            </CardHeader>
+                            <CardContent className="p-0">
+                                {recentAssessments.length === 0 ? (
+                                    <div className="py-12 text-center space-y-2">
+                                        <Activity className="h-8 w-8 text-slate-300 dark:text-zinc-700 mx-auto" />
+                                        <p className="text-xs text-slate-500 dark:text-zinc-400">Belum ada sesi asesmen DPA yang terekam.</p>
+                                        <Link href={route('dpa.index')}>
+                                            <Button size="sm" variant="outline" className="h-7 text-xs mt-1">
+                                                Mulai Sesi Pertama
+                                            </Button>
+                                        </Link>
                                     </div>
                                 ) : (
+                                    <div className="divide-y divide-slate-100 dark:divide-zinc-800/80">
+                                        {recentAssessments.map((item) => {
+                                            const devCount = item.details_count ?? 0;
+                                            const isHigh = devCount >= 5;
+                                            const isModerate = devCount >= 3 && devCount < 5;
+                                            const athleteCode = item.athlete?.athlete_code || item.athlete?.id;
+
+                                            return (
+                                                <div
+                                                    key={item.id}
+                                                    className="p-3.5 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-zinc-900/40 transition-colors"
+                                                >
+                                                    {/* Athlete Info */}
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className="h-10 w-10 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center font-bold text-xs text-emerald-700 dark:text-emerald-400 shrink-0 overflow-hidden">
+                                                            {item.athlete?.photo_path ? (
+                                                                <img
+                                                                    src={`/storage/${item.athlete.photo_path}`}
+                                                                    alt={item.athlete.full_name}
+                                                                    className="h-full w-full object-cover"
+                                                                />
+                                                            ) : (
+                                                                item.athlete?.full_name?.substring(0, 2).toUpperCase() || 'AT'
+                                                            )}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-semibold text-xs text-slate-900 dark:text-white truncate">
+                                                                    {item.athlete?.full_name || 'Atlet Tanpa Nama'}
+                                                                </span>
+                                                                {item.athlete?.athlete_code && (
+                                                                    <Badge variant="outline" className="text-[9.5px] px-1.5 py-0 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 font-mono">
+                                                                        {item.athlete.athlete_code}
+                                                                    </Badge>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                                                                <span>
+                                                                    {new Date(item.assessment_date).toLocaleDateString('id-ID', {
+                                                                        day: 'numeric',
+                                                                        month: 'short',
+                                                                        year: 'numeric',
+                                                                    })}
+                                                                </span>
+                                                                <span>•</span>
+                                                                <span>Asesor: {item.assessor?.name || 'Staf Pelatih'}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Deviations & Risk Badge */}
+                                                    <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                                                        <div className="text-right">
+                                                            <div className="flex items-center gap-1.5 justify-end">
+                                                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                                                    {devCount} Deviasi
+                                                                </span>
+                                                                <Badge
+                                                                    className={`text-[10px] px-2 py-0.5 font-semibold ${
+                                                                        isHigh
+                                                                            ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-900'
+                                                                            : isModerate
+                                                                            ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-900'
+                                                                            : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-900'
+                                                                    }`}
+                                                                >
+                                                                    {isHigh ? 'Risiko Tinggi' : isModerate ? 'Risiko Sedang' : 'Optimal'}
+                                                                </Badge>
+                                                            </div>
+                                                            {/* Display top compensation tags if available */}
+                                                            {item.details && item.details.length > 0 && (
+                                                                <div className="flex items-center gap-1 mt-1 justify-end max-w-[200px] overflow-hidden">
+                                                                    {item.details.slice(0, 2).map((d) => (
+                                                                        <span
+                                                                            key={d.id}
+                                                                            className="text-[9.5px] px-1 py-0 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 truncate"
+                                                                        >
+                                                                            {d.compensation?.name}
+                                                                        </span>
+                                                                    ))}
+                                                                    {item.details.length > 2 && (
+                                                                        <span className="text-[9.5px] text-slate-400">
+                                                                            +{item.details.length - 2}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Action link to DPA Athlete Profile */}
+                                                        {athleteCode && (
+                                                            <Link href={route('dpa.athletes.show', athleteCode)}>
+                                                                <Button variant="outline" size="sm" className="h-7 text-xs px-2.5 gap-1 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400">
+                                                                    <span>Analisis</span>
+                                                                    <ArrowRight className="h-3 w-3" />
+                                                                </Button>
+                                                            </Link>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Section 2: Prevalensi Kompensasi Gerak Terbanyak (Top Movement Compensations) */}
+                        <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md">
+                            <CardHeader className="pb-3 pt-3.5 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Target className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                        <span>Prevalensi Pola Kompensasi Terbanyak</span>
+                                    </CardTitle>
+                                    <CardDescription className="text-xs mt-0.5 text-slate-500 dark:text-zinc-400">
+                                        Distribusi kelainan pola gerak fungsional teridentifikasi pada atlet
+                                    </CardDescription>
+                                </div>
+                                <Badge variant="outline" className="text-[10px] font-semibold border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400">
+                                    Top 6 Pola
+                                </Badge>
+                            </CardHeader>
+                            <CardContent className="p-4 space-y-3.5">
+                                {topCompensations.length === 0 ? (
+                                    <div className="py-8 text-center text-xs text-slate-400 italic">
+                                        Belum ada data kompensasi yang terdeteksi.
+                                    </div>
+                                ) : (
+                                    topCompensations.map((item, idx) => {
+                                        const comp = item.compensation;
+                                        return (
+                                            <div key={item.dpa_compensation_id || idx} className="space-y-1.5 p-2.5 rounded-md bg-slate-50/70 dark:bg-zinc-900/40 border border-slate-100 dark:border-zinc-800/70">
+                                                <div className="flex items-center justify-between text-xs">
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <span className="font-bold text-slate-400 dark:text-zinc-500 text-[11px] w-4">
+                                                            #{idx + 1}
+                                                        </span>
+                                                        <span className="font-semibold text-slate-900 dark:text-white truncate">
+                                                            {comp?.name || `Kompensasi #${item.dpa_compensation_id}`}
+                                                        </span>
+                                                        {comp?.checkpoint && (
+                                                            <Badge variant="outline" className="text-[9.5px] px-1.5 py-0 border-emerald-200 bg-emerald-50/60 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-400 shrink-0">
+                                                                {comp.checkpoint}
+                                                            </Badge>
+                                                        )}
+                                                        {comp?.category && (
+                                                            <Badge variant="outline" className="text-[9.5px] px-1.5 py-0 border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400 shrink-0">
+                                                                {comp.category}
+                                                            </Badge>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex items-center gap-2 shrink-0">
+                                                        <span className="font-bold text-slate-900 dark:text-white">
+                                                            {item.count} Kasus
+                                                        </span>
+                                                        <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                                                            ({item.percentage}%)
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                {/* Prevalence Progress Bar */}
+                                                <div className="w-full bg-slate-200/80 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
+                                                    <div
+                                                        className={`h-2 rounded-full transition-all duration-500 ${
+                                                            idx === 0
+                                                                ? 'bg-rose-500 dark:bg-rose-500'
+                                                                : idx === 1
+                                                                ? 'bg-amber-500 dark:bg-amber-500'
+                                                                : idx === 2
+                                                                ? 'bg-emerald-600 dark:bg-emerald-500'
+                                                                : 'bg-slate-400 dark:bg-zinc-600'
+                                                        }`}
+                                                        style={{ width: `${Math.min(100, Math.max(10, item.percentage))}%` }}
+                                                    />
+                                                </div>
+
+                                                {/* Muscle imbalance hint */}
+                                                {(comp?.overactive_muscles || comp?.underactive_muscles) && (
+                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[10px] text-slate-500 dark:text-zinc-400">
+                                                        {comp.overactive_muscles && (
+                                                            <span className="truncate max-w-[260px]">
+                                                                <strong className="text-rose-600 dark:text-rose-400 font-medium">Tegang:</strong> {comp.overactive_muscles}
+                                                            </span>
+                                                        )}
+                                                        {comp.underactive_muscles && (
+                                                            <span className="truncate max-w-[260px]">
+                                                                <strong className="text-emerald-600 dark:text-emerald-400 font-medium">Lemah:</strong> {comp.underactive_muscles}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Section 3: Tren Aktivitas Evaluasi & Volume Deviasi (Monthly Trend Chart) */}
+                        <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md">
+                            <CardHeader className="pb-2 pt-3.5 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                        <span>Tren Volume Sesi &amp; Temuan Deviasi</span>
+                                    </CardTitle>
+                                    <CardDescription className="text-xs mt-0.5 text-slate-500 dark:text-zinc-400">
+                                        Perbandingan jumlah asesmen postur dan temuan kompensasi 6 bulan terakhir
+                                    </CardDescription>
+                                </div>
+                                <div className="flex items-center gap-3 text-xs">
+                                    <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-medium">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 dark:bg-emerald-500" />
+                                        Sesi Asesmen
+                                    </span>
+                                    <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-medium">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                                        Temuan Deviasi
+                                    </span>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="pt-4 px-3 pb-3">
+                                <div className="h-56 w-full">
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart
-                                            data={assessmentTimeline}
-                                            margin={{ top: 15, right: 25, left: -25, bottom: 0 }}
-                                        >
-                                            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="stroke-slate-200/50 dark:stroke-slate-800/35" />
+                                        <AreaChart data={monthlyTrends} margin={{ top: 10, right: 15, left: -20, bottom: 0 }}>
+                                            <defs>
+                                                <linearGradient id="colorAssessmentsMonthly" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="5%" stopColor={isDark ? '#10b981' : '#059669'} stopOpacity={0.25} />
+                                                    <stop offset="95%" stopColor={isDark ? '#10b981' : '#059669'} stopOpacity={0.0} />
+                                                </linearGradient>
+                                                <linearGradient id="colorDeviationsMonthly" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.25} />
+                                                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                                                </linearGradient>
+                                            </defs>
+                                            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="stroke-slate-200/60 dark:stroke-zinc-800/60" />
                                             <XAxis
-                                                dataKey="sessionLabel"
-                                                tick={{ fontSize: 9, fill: '#64748b' }}
+                                                dataKey="month"
+                                                tick={{ fontSize: 10, fill: '#64748b' }}
                                                 tickLine={false}
                                                 axisLine={{ stroke: '#cbd5e1', strokeWidth: 1 }}
                                             />
                                             <YAxis
-                                                tick={{ fontSize: 9, fill: '#64748b' }}
+                                                tick={{ fontSize: 10, fill: '#64748b' }}
                                                 tickLine={false}
                                                 axisLine={false}
                                                 allowDecimals={false}
-                                                domain={[0, (dataMax: number) => Math.max(dataMax + 2, 7)]}
                                             />
-                                            <Tooltip content={<TimelineTooltip />} cursor={{ stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '3 3', strokeOpacity: 0.3 }} />
-                                            <ReferenceLine
-                                                y={5}
-                                                stroke="#f43f5e"
-                                                strokeDasharray="3 3"
-                                                label={{ value: 'Tinggi (≥5)', fill: '#f43f5e', fontSize: 8, position: 'right' }}
+                                            <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '3 3', strokeOpacity: 0.3 }} />
+                                            <Area
+                                                type="monotone"
+                                                dataKey="assessments"
+                                                name="Sesi Asesmen"
+                                                stroke={isDark ? '#10b981' : '#059669'}
+                                                strokeWidth={2}
+                                                fillOpacity={1}
+                                                fill="url(#colorAssessmentsMonthly)"
                                             />
-                                            <ReferenceLine
-                                                y={3}
-                                                stroke="#f59e0b"
-                                                strokeDasharray="3 3"
-                                                label={{ value: 'Sedang (3)', fill: '#f59e0b', fontSize: 8, position: 'right' }}
-                                            />
-                                            <Line
+                                            <Area
                                                 type="monotone"
                                                 dataKey="deviations"
                                                 name="Temuan Deviasi"
-                                                stroke="#10b981"
+                                                stroke="#f59e0b"
                                                 strokeWidth={2}
-                                                dot={{ r: 3.5, fill: '#10b981', strokeWidth: 1.5, stroke: '#ffffff' }}
-                                                activeDot={{ r: 5.5, stroke: '#10b981', strokeWidth: 1.5 }}
+                                                fillOpacity={1}
+                                                fill="url(#colorDeviationsMonthly)"
                                             />
-                                        </LineChart>
+                                        </AreaChart>
                                     </ResponsiveContainer>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
 
-                    {/* Card 3: Distribusi Risiko & Skrining (Interactive Donut) */}
-                    <Card className="border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs rounded-md flex flex-col justify-between">
-                        <CardHeader className="pb-2 pt-3 px-4 border-b border-slate-100 dark:border-slate-800/80 flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    <PieChartIcon className="h-3.5 w-3.5 text-amber-500" />
-                                    <span>{distributionTab === 'risk' ? 'Distribusi Tingkat Risiko' : 'Cakupan Skrining & Gender'}</span>
-                                </CardTitle>
-                                <CardDescription className="text-[10px] text-slate-500">
-                                    {distributionTab === 'risk' ? 'Tingkat keparahan kompensasi atlet' : 'Kesiapan skrining di roster'}
-                                </CardDescription>
-                            </div>
-                            <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-md text-[9.5px] font-semibold">
-                                <button
-                                    type="button"
-                                    onClick={() => setDistributionTab('risk')}
-                                    className={`px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
-                                        distributionTab === 'risk'
-                                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                                            : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                                    }`}
-                                >
-                                    Risiko
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setDistributionTab('screening')}
-                                    className={`px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
-                                        distributionTab === 'screening'
-                                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                                            : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                                    }`}
-                                >
-                                    Skrining
-                                </button>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="pt-2 px-3 pb-3 flex-1 flex flex-col justify-between">
-                            {distributionTab === 'risk' ? (
-                                <>
-                                    <div className="h-28 w-full flex items-center justify-center relative">
-                                        {totalRisksCount === 0 ? (
-                                            <div className="text-[10.5px] text-slate-400 italic">Belum ada data evaluasi.</div>
-                                        ) : (
-                                            <ResponsiveContainer width="100%" height="100%">
-                                                <PieChart>
-                                                    <Pie
-                                                        data={riskDistribution}
-                                                        cx="50%"
-                                                        cy="50%"
-                                                        innerRadius={28}
-                                                        outerRadius={46}
-                                                        paddingAngle={4}
-                                                        dataKey="count"
-                                                    >
-                                                        {riskDistribution.map((entry, index) => (
-                                                            <Cell key={`cell-risk-${index}`} fill={entry.color} />
-                                                        ))}
-                                                    </Pie>
-                                                    <Tooltip content={<CustomTooltip />} />
-                                                </PieChart>
-                                            </ResponsiveContainer>
-                                        )}
-                                    </div>
-                                    <div className="space-y-1 mt-1 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-[10px]">
-                                        {riskDistribution.map((item, idx) => (
-                                            <div
-                                                key={idx}
-                                                className="flex items-center justify-between py-0.5 px-2 rounded bg-slate-50 dark:bg-slate-800/40"
-                                            >
-                                                <div className="flex items-center gap-1.5">
-                                                    <span
-                                                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                                                        style={{ backgroundColor: item.color }}
-                                                    />
-                                                    <span className="font-medium text-slate-700 dark:text-slate-300">
-                                                        {item.name}
+                    {/* ════════════════ RIGHT COLUMN (4 COLS) ════════════════ */}
+                    <div className="lg:col-span-4 space-y-5">
+                        {/* Widget 1: Distribusi Tingkat Risiko & Kesiapan Skrining */}
+                        <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md">
+                            <CardHeader className="pb-2 pt-3.5 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <PieChartIcon className="h-4 w-4 text-amber-500" />
+                                        <span>{distributionTab === 'risk' ? 'Distribusi Tingkat Risiko' : 'Cakupan Skrining Roster'}</span>
+                                    </CardTitle>
+                                    <CardDescription className="text-xs text-slate-500 dark:text-zinc-400">
+                                        {distributionTab === 'risk' ? 'Tingkat keparahan kompensasi atlet' : 'Kesiapan data atlet di roster'}
+                                    </CardDescription>
+                                </div>
+                                <div className="flex items-center p-0.5 bg-slate-100 dark:bg-zinc-800 rounded-md text-[10px] font-semibold">
+                                    <button
+                                        type="button"
+                                        onClick={() => setDistributionTab('risk')}
+                                        className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                                            distributionTab === 'risk'
+                                                ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow-2xs'
+                                                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        Risiko
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDistributionTab('screening')}
+                                        className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                                            distributionTab === 'screening'
+                                                ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow-2xs'
+                                                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        Skrining
+                                    </button>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-4 space-y-3">
+                                {distributionTab === 'risk' ? (
+                                    <>
+                                        <div className="h-32 w-full flex items-center justify-center relative">
+                                            {totalRisksCount === 0 ? (
+                                                <div className="text-xs text-slate-400 italic">Belum ada data evaluasi risiko.</div>
+                                            ) : (
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <PieChart>
+                                                        <Pie
+                                                            data={riskDistribution}
+                                                            cx="50%"
+                                                            cy="50%"
+                                                            innerRadius={32}
+                                                            outerRadius={52}
+                                                            paddingAngle={4}
+                                                            dataKey="count"
+                                                        >
+                                                            {riskDistribution.map((entry, index) => (
+                                                                <Cell key={`cell-risk-${index}`} fill={entry.color} />
+                                                            ))}
+                                                        </Pie>
+                                                        <Tooltip content={<CustomTooltip />} />
+                                                    </PieChart>
+                                                </ResponsiveContainer>
+                                            )}
+                                        </div>
+                                        <div className="space-y-1.5 pt-1 text-xs">
+                                            {riskDistribution.map((item, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    className="flex items-center justify-between p-2 rounded-md bg-slate-50/80 dark:bg-zinc-900/40 border border-slate-100 dark:border-zinc-800/60"
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <span
+                                                            className="w-2 h-2 rounded-full shrink-0"
+                                                            style={{ backgroundColor: item.color }}
+                                                        />
+                                                        <span className="font-medium text-slate-700 dark:text-zinc-300">
+                                                            {item.name}
+                                                        </span>
+                                                    </div>
+                                                    <span className="font-bold text-slate-900 dark:text-white">
+                                                        {item.count} Sesi
                                                     </span>
                                                 </div>
-                                                <span className="font-bold text-slate-900 dark:text-white">
-                                                    {item.count} Sesi
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="h-28 w-full flex items-center justify-center relative">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <PieChart>
-                                                <Pie
-                                                    data={screeningStatusData}
-                                                    cx="50%"
-                                                    cy="50%"
-                                                    innerRadius={28}
-                                                    outerRadius={46}
-                                                    paddingAngle={4}
-                                                    dataKey="count"
-                                                >
-                                                    {screeningStatusData.map((entry, index) => (
-                                                        <Cell key={`cell-sc-${index}`} fill={entry.color} />
-                                                    ))}
-                                                </Pie>
-                                                <Tooltip content={<CustomTooltip />} />
-                                            </PieChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                    <div className="space-y-1 mt-1 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-[10px]">
-                                        <div className="flex items-center justify-between py-0.5 px-2 rounded bg-slate-50 dark:bg-slate-800/40">
-                                            <span className="text-slate-600 dark:text-slate-300 font-medium">
-                                                Cakupan Skrining
+                                            ))}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="space-y-2 pt-1 text-xs">
+                                        <div className="p-2.5 rounded-md bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between">
+                                            <span className="text-emerald-900 dark:text-emerald-300 font-medium">
+                                                Cakupan Skrining DPA
                                             </span>
                                             <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                                                {stats.screeningCoverageRate}% Selesai
+                                                {stats.screeningCoverageRate}% Roster
                                             </span>
                                         </div>
                                         {genderDistribution.map((g, idx) => (
                                             <div
                                                 key={idx}
-                                                className="flex items-center justify-between py-0.5 px-2 rounded bg-slate-50 dark:bg-slate-800/40"
+                                                className="flex items-center justify-between p-2 rounded-md bg-slate-50/80 dark:bg-zinc-900/40 border border-slate-100 dark:border-zinc-800/60"
                                             >
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: g.color }} />
-                                                    <span className="text-slate-700 dark:text-slate-300 font-medium">{g.gender}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: g.color }} />
+                                                    <span className="text-slate-700 dark:text-zinc-300 font-medium">{g.gender}</span>
                                                 </div>
                                                 <span className="font-bold text-slate-900 dark:text-white">{g.count} Atlet</span>
                                             </div>
                                         ))}
                                     </div>
-                                </>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    {/* Card 4: Top Compensations Ranking Bar Chart */}
-                    <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md flex flex-col justify-between">
-                        <CardHeader className="pb-2 pt-3 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    <Target className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                                    <span>Pola Kompensasi Terbanyak</span>
-                                </CardTitle>
-                                <CardDescription className="text-[10px] mt-0.5 text-slate-500 dark:text-zinc-400">
-                                    Prevalensi deviasi postur atlet teratas
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="pt-3 px-3 pb-3 flex-1 flex flex-col justify-end">
-                            <div className="h-48 w-full">
-                                {topCompChartData.length === 0 ? (
-                                    <div className="h-full flex items-center justify-center text-[11px] text-slate-400 italic">
-                                        Belum ada data kompensasi.
-                                    </div>
-                                ) : (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart
-                                            data={topCompChartData}
-                                            layout="vertical"
-                                            margin={{ top: 5, right: 15, left: -10, bottom: 5 }}
-                                        >
-                                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" className="stroke-slate-200/50 dark:stroke-zinc-800/50" />
-                                            <XAxis type="number" tick={{ fontSize: 9, fill: '#64748b' }} allowDecimals={false} />
-                                            <YAxis
-                                                dataKey="name"
-                                                type="category"
-                                                tick={{ fontSize: 8.5, fill: '#64748b' }}
-                                                width={90}
-                                            />
-                                            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} />
-                                            <Bar dataKey="kasus" name="Jumlah Kasus" fill={isDark ? '#10b981' : '#059669'} radius={[0, 3, 3, 0]}>
-                                                {topCompChartData.map((_, index) => (
-                                                    <Cell
-                                                        key={`cell-top-${index}`}
-                                                        fill={
-                                                            isDark
-                                                                ? index === 0
-                                                                    ? '#10b981'
-                                                                    : index === 1
-                                                                    ? '#34d399'
-                                                                    : index === 2
-                                                                    ? '#6ee7b7'
-                                                                    : index === 3
-                                                                    ? '#f59e0b'
-                                                                    : '#fbbf24'
-                                                                : index === 0
-                                                                ? '#059669'
-                                                                : index === 1
-                                                                ? '#10b981'
-                                                                : index === 2
-                                                                ? '#34d399'
-                                                                : index === 3
-                                                                ? '#d97706'
-                                                                : '#f59e0b'
-                                                        }
-                                                    />
-                                                ))}
-                                            </Bar>
-                                        </BarChart>
-                                    </ResponsiveContainer>
                                 )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                            </CardContent>
+                        </Card>
 
-                    {/* Card 5: Dual Comparative Bar Chart: Overactive vs Underactive */}
-                    <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md flex flex-col justify-between">
-                        <CardHeader className="pb-2 pt-3 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    <Flame className="h-3.5 w-3.5 text-rose-500" />
-                                    <span>Ketidakseimbangan Otot</span>
-                                </CardTitle>
-                                <CardDescription className="text-[10px] mt-0.5 text-slate-500">
-                                    Overactive (Tegang) vs Underactive (Lemah)
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="pt-3 px-3 pb-3 flex-1 flex flex-col justify-end">
-                            <div className="h-48 w-full">
-                                {combinedMuscleData.length === 0 ? (
-                                    <div className="h-full flex items-center justify-center text-[11px] text-slate-400 italic">
-                                        Belum ada data otot.
-                                    </div>
-                                ) : (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart
-                                            data={combinedMuscleData}
-                                            margin={{ top: 10, right: 10, left: -25, bottom: 15 }}
-                                        >
-                                            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="stroke-slate-200/50 dark:stroke-slate-800/35" />
-                                            <XAxis
-                                                dataKey="name"
-                                                tick={{ fontSize: 8, fill: '#64748b' }}
-                                                interval={0}
-                                                angle={-15}
-                                                textAnchor="end"
-                                            />
-                                            <YAxis tick={{ fontSize: 9, fill: '#64748b' }} allowDecimals={false} />
-                                            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} />
-                                            <Legend
-                                                wrapperStyle={{ fontSize: '8.5px', paddingTop: '4px' }}
-                                                formatter={(value) => (
-                                                    <span className="text-slate-700 dark:text-slate-300 font-semibold">{value}</span>
-                                                )}
-                                            />
-                                            <Bar dataKey="overactive" name="Overactive" fill="#f43f5e" radius={[2.5, 2.5, 0, 0]} />
-                                            <Bar dataKey="underactive" name="Underactive" fill="#10b981" radius={[2.5, 2.5, 0, 0]} />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Card 6: Checkpoints Breakdown Bar Chart */}
-                    <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md flex flex-col justify-between">
-                        <CardHeader className="pb-2 pt-3 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    <Layers className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                                    <span>Sebaran Checkpoint Kinetik</span>
-                                </CardTitle>
-                                <CardDescription className="text-[10px] mt-0.5 text-slate-500 dark:text-zinc-400">
-                                    5 area rantai kinetik utama (NASM)
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="pt-3 px-3 pb-3 flex-1 flex flex-col justify-end">
-                            <div className="h-48 w-full">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart
-                                        data={checkpointDistribution}
-                                        layout="vertical"
-                                        margin={{ top: 5, right: 15, left: -10, bottom: 5 }}
-                                    >
-                                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" className="stroke-slate-200/50 dark:stroke-zinc-800/50" />
-                                        <XAxis type="number" tick={{ fontSize: 9, fill: '#64748b' }} allowDecimals={false} />
-                                        <YAxis
-                                            dataKey="checkpoint"
-                                            type="category"
-                                            tick={{ fontSize: 8.5, fill: '#64748b' }}
-                                            width={85}
-                                        />
-                                        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} />
-                                        <Bar
-                                            dataKey="count"
-                                            name="Kasus Deviasi"
-                                            fill={isDark ? '#10b981' : '#059669'}
-                                            radius={[0, 3, 3, 0]}
-                                        >
-                                            {checkpointDistribution.map((entry, index) => (
-                                                <Cell
-                                                    key={`cell-cp-${index}`}
-                                                    fill={
-                                                        isDark
-                                                            ? index === 0
-                                                                ? '#10b981'
-                                                                : index === 1
-                                                                ? '#34d399'
-                                                                : index === 2
-                                                                ? '#059669'
-                                                                : index === 3
-                                                                ? '#047857'
-                                                                : '#065f46'
-                                                            : index === 0
-                                                            ? '#059669'
-                                                            : index === 1
-                                                            ? '#10b981'
-                                                            : index === 2
-                                                            ? '#047857'
-                                                            : index === 3
-                                                            ? '#0f766e'
-                                                            : '#15803d'
-                                                    }
+                        {/* Widget 2: Sebaran Checkpoint Rantai Kinetik (NASM 5 Key Areas) */}
+                        <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md">
+                            <CardHeader className="pb-2 pt-3.5 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Layers className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                        <span>Sebaran Checkpoint Kinetik</span>
+                                    </CardTitle>
+                                    <CardDescription className="text-xs text-slate-500 dark:text-zinc-400">
+                                        5 zona analisis rantai gerak utama NASM
+                                    </CardDescription>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-4 space-y-3">
+                                {checkpointDistribution.map((cp, idx) => {
+                                    const pct = maxCheckpointCount > 0 ? (cp.count / maxCheckpointCount) * 100 : 0;
+                                    return (
+                                        <div key={idx} className="space-y-1">
+                                            <div className="flex items-center justify-between text-xs">
+                                                <span className="font-medium text-slate-800 dark:text-zinc-200">
+                                                    {cp.label || cp.checkpoint}
+                                                </span>
+                                                <span className="font-bold text-slate-900 dark:text-white text-[11px]">
+                                                    {cp.count} Temuan
+                                                </span>
+                                            </div>
+                                            <div className="w-full bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
+                                                <div
+                                                    className="bg-emerald-600 dark:bg-emerald-500 h-2 rounded-full transition-all duration-500"
+                                                    style={{ width: `${Math.max(4, pct)}%` }}
                                                 />
-                                            ))}
-                                        </Bar>
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </CardContent>
-                    </Card>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </CardContent>
+                        </Card>
+
+                        {/* Widget 3: Hotspot Ketidakseimbangan Otot (Muscle Imbalances) */}
+                        <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md">
+                            <CardHeader className="pb-2 pt-3.5 px-4 border-b border-slate-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Flame className="h-4 w-4 text-rose-500" />
+                                        <span>Ketidakseimbangan Otot Utama</span>
+                                    </CardTitle>
+                                    <CardDescription className="text-xs text-slate-500 dark:text-zinc-400">
+                                        Hotspot otot tegang (overactive) &amp; lemah (underactive)
+                                    </CardDescription>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-4 space-y-3.5 text-xs">
+                                {/* Overactive muscles */}
+                                <div>
+                                    <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 dark:border-zinc-800/80">
+                                        <span className="font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1.5 text-[11px]">
+                                            <span className="w-2 h-2 rounded-full bg-rose-500" />
+                                            Overactive (Tegang / Perlu SMR &amp; Regang)
+                                        </span>
+                                    </div>
+                                    {topOveractiveMuscles.length === 0 ? (
+                                        <p className="text-[11px] text-slate-400 italic">Belum ada data otot overactive.</p>
+                                    ) : (
+                                        <p className="text-[11px] text-slate-700 dark:text-zinc-300 leading-relaxed font-normal">
+                                            {topOveractiveMuscles.map((m) => `${m.muscle} (${m.count})`).join(', ')}
+                                        </p>
+                                    )}
+                                </div>
+
+                                {/* Underactive muscles */}
+                                <div>
+                                    <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 dark:border-zinc-800/80">
+                                        <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 text-[11px]">
+                                            <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-500" />
+                                            Underactive (Lemah / Perlu Aktivasi)
+                                        </span>
+                                    </div>
+                                    {topUnderactiveMuscles.length === 0 ? (
+                                        <p className="text-[11px] text-slate-400 italic">Belum ada data otot underactive.</p>
+                                    ) : (
+                                        <p className="text-[11px] text-slate-700 dark:text-zinc-300 leading-relaxed font-normal">
+                                            {topUnderactiveMuscles.map((m) => `${m.muscle} (${m.count})`).join(', ')}
+                                        </p>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Widget 4: Pintasan Cepat & Alur Kerja */}
+                        <Card className="border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xs rounded-md">
+                            <CardHeader className="pb-2 pt-3.5 px-4 border-b border-slate-100 dark:border-zinc-800/80">
+                                <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                    <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                    <span>Pintasan Operasional &amp; Alur Kerja</span>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="p-3 space-y-1.5">
+                                <Link
+                                    href={route('dpa.index')}
+                                    className="flex items-center justify-between p-2.5 rounded-md hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors group border border-transparent hover:border-slate-200 dark:hover:border-zinc-800"
+                                >
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="p-1.5 rounded-md bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                                            <Activity className="h-3.5 w-3.5" />
+                                        </div>
+                                        <div>
+                                            <p className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+                                                Evaluasi Postur DPA
+                                            </p>
+                                            <p className="text-[10px] text-slate-500 dark:text-zinc-400">
+                                                Skrining gerakan squat atlet
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                                </Link>
+
+                                <Link
+                                    href={route('training-programs.create')}
+                                    className="flex items-center justify-between p-2.5 rounded-md hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors group border border-transparent hover:border-slate-200 dark:hover:border-zinc-800"
+                                >
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="p-1.5 rounded-md bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                                            <CalendarCheck className="h-3.5 w-3.5" />
+                                        </div>
+                                        <div>
+                                            <p className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                                                Buat Program Latihan Korektif
+                                            </p>
+                                            <p className="text-[10px] text-slate-500 dark:text-zinc-400">
+                                                Resep 4 fase berdasar temuan DPA
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                                </Link>
+
+                                <Link
+                                    href={route('exercises.index')}
+                                    className="flex items-center justify-between p-2.5 rounded-md hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors group border border-transparent hover:border-slate-200 dark:hover:border-zinc-800"
+                                >
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="p-1.5 rounded-md bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400">
+                                            <Dumbbell className="h-3.5 w-3.5" />
+                                        </div>
+                                        <div>
+                                            <p className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400">
+                                                Pustaka Gerakan Korektif
+                                            </p>
+                                            <p className="text-[10px] text-slate-500 dark:text-zinc-400">
+                                                Katalog 149 teknik NASM
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                                </Link>
+
+                                <Link
+                                    href={route('athletes.index')}
+                                    className="flex items-center justify-between p-2.5 rounded-md hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors group border border-transparent hover:border-slate-200 dark:hover:border-zinc-800"
+                                >
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="p-1.5 rounded-md bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300">
+                                            <Users className="h-3.5 w-3.5" />
+                                        </div>
+                                        <div>
+                                            <p className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-slate-700 dark:group-hover:text-zinc-200">
+                                                Roster Atlet Lengkap
+                                            </p>
+                                            <p className="text-[10px] text-slate-500 dark:text-zinc-400">
+                                                Database, riwayat cedera &amp; galeri
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                                </Link>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </div>
             </div>
         </AuthenticatedLayout>
     );
 }
-

@@ -151,7 +151,7 @@ export default function InjuryIndex({
 
     return (
         <AuthenticatedLayout>
-            <Head title="Master Potensi Risiko Cedera - Athlete PMA" />
+            <Head title="Master Potensi Risiko Cedera - Athlete DPA" />
 
             <div className="space-y-4 pb-12" ref={formTopRef}>
                 {/* ─── PAGE HEADER WITH SEARCH BAR IN ACTIONS ─── */}

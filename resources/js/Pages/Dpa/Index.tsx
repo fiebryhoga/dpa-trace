@@ -71,7 +71,7 @@ export default function DpaIndex({
 
     return (
         <AuthenticatedLayout>
-            <Head title="Analisis PMA - Postural & Movement Assessment" />
+            <Head title="Analisis DPA - Dynamic Postural Assessment" />
 
             <div className="space-y-5 pb-16">
                 {/* ─── PAGE HEADER WITH SEARCH & SORT ─── */}
@@ -79,14 +79,14 @@ export default function DpaIndex({
                     icon={Activity}
                     title={
                         <>
-                            Postural & Movement <span className="text-emerald-600 dark:text-emerald-400">Assessment (PMA)</span>
+                            Dynamic Postural <span className="text-emerald-600 dark:text-emerald-400">Assessment (DPA)</span>
                         </>
                     }
                     description="Evaluasi pola gerak atlet, identifikasi deviasi kompensasi anatomi (overactive & underactive), dan tentukan protokol korektif berbasis biomekanika."
                     actions={
                         <div className="flex items-center gap-2 flex-wrap">
                             {/* Search Input */}
-                            <div className="relative w-52 sm:w-60">
+                            <div className="relative w-52 sm:w-64">
                                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                 <input
                                     type="text"
@@ -221,7 +221,7 @@ export default function DpaIndex({
                                             <div className="shrink-0">
                                                 {totalRecords > 0 ? (
                                                     <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40">
-                                                        {totalRecords} Sesi PMA
+                                                        {totalRecords} Sesi DPA
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700/60">
@@ -308,7 +308,7 @@ export default function DpaIndex({
                                             {totalRecords > 0 ? 'Lihat riwayat & evaluasi' : 'Mulai analisis awal'}
                                         </span>
                                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 group-hover:underline group-hover:translate-x-0.5 transition-transform">
-                                            <span>Analisis PMA</span>
+                                            <span>Analisis DPA</span>
                                             <span>→</span>
                                         </span>
                                     </div>

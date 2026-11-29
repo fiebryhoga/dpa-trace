@@ -22,6 +22,8 @@ const CATEGORY_ORDER = [
     'Lateral View',
     'Posterior View',
     'Single Leg',
+    'Single Leg Kanan',
+    'Single Leg Kiri',
 ];
 
 const CATEGORY_INFO: Record<string, { label: string; description: string }> = {
@@ -40,6 +42,14 @@ const CATEGORY_INFO: Record<string, { label: string; description: string }> = {
     'Single Leg': {
         label: 'Keseimbangan Satu Kaki (Single Leg)',
         description: 'Penilaian transisi dinamis penopang tunggal tubuh dan stabilitas panggul.',
+    },
+    'Single Leg Kanan': {
+        label: 'Single Leg Kanan (Kaki Kanan Tumpu)',
+        description: 'Penilaian kinetik squat satu kaki dengan tumpuan kaki kanan.',
+    },
+    'Single Leg Kiri': {
+        label: 'Single Leg Kiri (Kaki Kiri Tumpu)',
+        description: 'Penilaian kinetik squat satu kaki dengan tumpuan kaki kiri.',
     },
 };
 
@@ -245,7 +255,7 @@ export default function CompensationsIndex({
 
     return (
         <AuthenticatedLayout>
-            <Head title="Master Data Kompensasi Postur - Athlete PMA" />
+            <Head title="Master Data Kompensasi Postur - Athlete DPA" />
 
             <div className="space-y-6 pb-16">
                 {/* ─── PAGE HEADER WITH SEARCH BAR ONLY (NO ADD BUTTON) ─── */}
@@ -254,7 +264,7 @@ export default function CompensationsIndex({
                     title={
                         <>
                             Master Data Kompensasi{' '}
-                            <span className="text-emerald-600 dark:text-emerald-400">Postur & Gerak (PMA)</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">Dynamic Postural Assessment (DPA)</span>
                         </>
                     }
                     description="Basis data deviasi kinetik tubuh, pemetaan ketidakseimbangan otot (overactive & underactive), serta protokol 4 fase latihan korektif NASM."

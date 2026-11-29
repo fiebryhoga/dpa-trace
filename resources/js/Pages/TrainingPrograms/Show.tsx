@@ -143,8 +143,16 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
     ];
 
     const formattedDate = program.start_date
-        ? program.start_date.substring(0, 10)
-        : new Date().toISOString().substring(0, 10);
+        ? new Date(program.start_date).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+          })
+        : new Date().toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+          });
 
     const isCompleted = program.status === 'completed';
 
@@ -156,7 +164,7 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
             <style>{`
                 @media print {
                     @page {
-                        size: A4 landscape;
+                        size: A4 portrait;
                         margin: 8mm 10mm;
                     }
                     *, *:before, *:after {
@@ -282,7 +290,7 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
 
                 {/* Body Area */}
                 {activeTab === 'calendar' ? (
-                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md p-4 sm:p-5 shadow-2xs">
+                    <div className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md p-4 sm:p-5 shadow-2xs">
                         <AthleteTrainingCalendar program={program} interactive={true} />
                     </div>
                 ) : (
@@ -294,7 +302,7 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
                                     <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-xs">
                                         <Target size={15} className="text-emerald-600 dark:text-emerald-400" />
-                                        <span className="uppercase tracking-wider text-[11px]">Informasi Sesi Latihan</span>
+                                        <span className="uppercase text-[11px]">Informasi Sesi Latihan</span>
                                     </div>
                                     <span className="px-2.5 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                         {(program.items || []).length} Gerakan
@@ -408,11 +416,11 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
 
                                     {/* Catatan Sesi / Pelatih (if exists) */}
                                     {program.description && (
-                                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1">
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                                        <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 space-y-1">
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase block">
                                                 Catatan Pelatih
                                             </span>
-                                            <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-950 p-2.5 rounded-md border border-slate-200 dark:border-slate-800">
+                                            <p className="text-[11.5px] text-slate-600 dark:text-zinc-300 leading-relaxed bg-slate-50 dark:bg-zinc-900 p-2.5 rounded-md border border-slate-200 dark:border-zinc-800">
                                                 {program.description}
                                             </p>
                                         </div>
@@ -424,7 +432,7 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                         {/* RIGHT MAIN COLUMN: Skema & Program Latihan */}
                         <div className="lg:col-span-8 space-y-4">
                             {/* Top Banner Box */}
-                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md p-3.5 sm:p-4 shadow-2xs flex items-center justify-between">
+                            <div className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md p-3.5 sm:p-4 shadow-2xs flex items-center justify-between">
                                 <div>
                                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                                         Skema &amp; Program Latihan
@@ -433,7 +441,7 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                         4 fase latihan tersusun sesuai kaidah NASM
                                     </p>
                                 </div>
-                                <span className="text-xs font-bold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700">
+                                <span className="text-xs font-bold text-slate-600 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800 px-2.5 py-1 rounded-md border border-slate-200 dark:border-zinc-700">
                                     {program.items?.length || 0} Total Gerakan
                                 </span>
                             </div>
@@ -443,10 +451,10 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                 {phases.map((phase) => (
                                     <div
                                         key={phase.key}
-                                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md p-4 sm:p-5 space-y-3.5 shadow-2xs"
+                                        className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md p-4 sm:p-5 space-y-3.5 shadow-2xs"
                                     >
                                         {/* Phase Header */}
-                                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-2.5">
                                             <div className="flex items-center gap-2">
                                                 <span className={`w-1.5 h-3.5 rounded-xs ${phase.colorBar}`} />
                                                 <h4 className="text-xs font-bold text-slate-900 dark:text-white">
@@ -468,7 +476,7 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                                     return (
                                                         <div
                                                             key={item.id || idx}
-                                                            className="border border-slate-200 dark:border-slate-800 rounded-md p-3.5 bg-white dark:bg-slate-900 shadow-2xs space-y-3"
+                                                            className="border border-slate-200 dark:border-zinc-800 rounded-md p-3.5 bg-white dark:bg-zinc-900 shadow-2xs space-y-3"
                                                         >
                                                             {/* Exercise Name & Muscle Header */}
                                                             <div className="flex items-center justify-between gap-2">
@@ -476,7 +484,7 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                                                     {item.exercise_name}
                                                                 </h5>
                                                                 {item.target_muscle && (
-                                                                    <span className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                                                                    <span className="text-[10.5px] font-medium text-slate-500 dark:text-zinc-400 bg-slate-50 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-slate-200 dark:border-zinc-700">
                                                                         {item.target_muscle}
                                                                     </span>
                                                                 )}
@@ -488,8 +496,8 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                                                 <div className="space-y-2 flex-1 min-w-0">
                                                                     <div className="flex items-center gap-2 flex-wrap">
                                                                         {/* SET */}
-                                                                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md shadow-2xs">
-                                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                                                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md shadow-2xs">
+                                                                            <span className="text-[10px] font-bold text-slate-400 uppercase">
                                                                                 SET
                                                                             </span>
                                                                             <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -497,13 +505,13 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                                                             </span>
                                                                         </div>
 
-                                                                        <span className="text-slate-300 dark:text-slate-700 font-light select-none">
+                                                                        <span className="text-slate-300 dark:text-zinc-800 font-light select-none">
                                                                             |
                                                                         </span>
 
                                                                         {/* REPS */}
-                                                                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md shadow-2xs">
-                                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                                                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md shadow-2xs">
+                                                                            <span className="text-[10px] font-bold text-slate-400 uppercase">
                                                                                 REPS
                                                                             </span>
                                                                             <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -516,13 +524,13 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                                                             )}
                                                                         </div>
 
-                                                                        <span className="text-slate-300 dark:text-slate-700 font-light select-none">
+                                                                        <span className="text-slate-300 dark:text-zinc-800 font-light select-none">
                                                                             |
                                                                         </span>
 
                                                                         {/* REST */}
-                                                                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md shadow-2xs">
-                                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                                                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md shadow-2xs">
+                                                                            <span className="text-[10px] font-bold text-slate-400 uppercase">
                                                                                 REST
                                                                             </span>
                                                                             <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -546,7 +554,7 @@ export default function TrainingProgramShow({ auth, program }: TrainingProgramSh
                                                                 {(exerciseImage || videoUrl) && (
                                                                     <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
                                                                         {exerciseImage && (
-                                                                            <div className="w-24 h-16 sm:w-28 sm:h-18 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-md overflow-hidden shrink-0 flex items-center justify-center">
+                                                                            <div className="w-24 h-16 sm:w-28 sm:h-18 bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-md overflow-hidden shrink-0 flex items-center justify-center">
                                                                                 <img
                                                                                     src={exerciseImage}
                                                                                     alt={item.exercise_name}

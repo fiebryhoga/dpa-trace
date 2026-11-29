@@ -66,7 +66,7 @@ class DpaCompensationController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'category' => 'required|string|in:Posterior View,Lateral View,Anterior View,Single Leg',
+            'category' => 'required|string|in:Posterior View,Lateral View,Anterior View,Single Leg,Single Leg Kanan,Single Leg Kiri',
             'name' => 'required|string|max:255',
             'checkpoint' => 'nullable|string|max:100',
             'image' => 'nullable|image|max:5120',
@@ -153,7 +153,7 @@ class DpaCompensationController extends Controller
     public function update(Request $request, DpaCompensation $dpaCompensation)
     {
         $validated = $request->validate([
-            'category' => 'required|string|in:Posterior View,Lateral View,Anterior View,Single Leg',
+            'category' => 'required|string|in:Posterior View,Lateral View,Anterior View,Single Leg,Single Leg Kanan,Single Leg Kiri',
             'name' => 'required|string|max:255',
             'checkpoint' => 'nullable|string|max:100',
             'image' => 'nullable|image|max:5120',

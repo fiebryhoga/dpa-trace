@@ -172,7 +172,7 @@ export default function UsersIndex({
 
     return (
         <AuthenticatedLayout>
-            <Head title="Kelola Admin - Athlete PMA" />
+            <Head title="Kelola Admin - Athlete DPA" />
 
             <div className="space-y-5 pb-12 w-full">
                 <PageHeader
@@ -182,7 +182,7 @@ export default function UsersIndex({
                             Kelola Akun <span className="text-emerald-600 dark:text-emerald-400">Admin & Penguji</span>
                         </>
                     }
-                    description="Manajemen hak akses, kredensial pengguna, dan administrator sistem Athlete PMA."
+                    description="Manajemen hak akses, kredensial pengguna, dan administrator sistem Athlete DPA."
                     actions={
                         <div className="relative w-full sm:w-64">
                             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />

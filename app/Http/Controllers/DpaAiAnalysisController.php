@@ -20,7 +20,7 @@ class DpaAiAnalysisController extends Controller
         $request->validate([
             'image' => 'nullable|image|max:10240', // max 10MB
             'image_path' => 'nullable|string',
-            'view_category' => 'required|string|in:Anterior View,Lateral View,Posterior View,Single Leg',
+            'view_category' => 'required|string|in:Anterior View,Lateral View,Posterior View,Single Leg,Single Leg Kanan,Single Leg Kiri',
             'athlete_id' => 'nullable|exists:athletes,id',
             'gemini_api_key' => 'nullable|string',
         ]);
@@ -48,8 +48,11 @@ class DpaAiAnalysisController extends Controller
             }
         }
 
-        // Fetch all possible compensations for this specific view category
-        $compensationsInView = DpaCompensation::where('category', $viewCategory)->get();
+        // Fetch all possible compensations for this specific view category (including Single Leg variants)
+        $compCategory = str_starts_with($viewCategory, 'Single Leg') ? 'Single Leg' : $viewCategory;
+        $compensationsInView = DpaCompensation::where('category', $compCategory)
+            ->orWhere('category', $viewCategory)
+            ->get();
 
         // 1. Check API Key from request or .env
         $apiKey = $request->input('gemini_api_key')
@@ -57,7 +60,7 @@ class DpaAiAnalysisController extends Controller
             ?: config('services.gemini.api_key', env('GEMINI_API_KEY'));
 
         $geminiResult = null;
-        $engineName = 'Athlete PMA Biomechanics Rule Engine (Goniometric Calibration)';
+        $engineName = 'Athlete DPA Biomechanics Rule Engine (Goniometric Calibration)';
 
         if ($apiKey && $base64Image) {
             try {
@@ -103,7 +106,7 @@ class DpaAiAnalysisController extends Controller
         })->values()->toArray();
 
         $prompt = <<<PROMPT
-You are a World-Class Sports Biomechanist and Master NASM (National Academy of Sports Medicine) Evaluator performing an exact Postural & Movement Assessment (PMA) (Overhead Squat / Single Leg Squat).
+You are a World-Class Sports Biomechanist and Master NASM (National Academy of Sports Medicine) Evaluator performing an exact Dynamic Postural Assessment (DPA) (Overhead Squat / Single Leg Squat).
 
 Assessed View Angle: {$viewCategory}
 
@@ -297,15 +300,20 @@ PROMPT;
                 ],
             ];
         } else {
-            // Single Leg
+            // Single Leg (General, Kanan, or Kiri)
+            $isLeft = $viewCategory === 'Single Leg Kiri';
+            $stanceX = $isLeft ? 56.0 : 44.0;
+            $floatingX = $isLeft ? 44.0 : 56.0;
+            $stanceLabel = $isLeft ? 'Kaki Kiri Tumpu' : ($viewCategory === 'Single Leg Kanan' ? 'Kaki Kanan Tumpu' : 'Stance Leg');
+
             return [
-                'summary' => 'Sistem goniometer Single Leg aktif. Titik pin landmark (Stance ASIS, Floating ASIS, Stance Patella, Stance Ankle) disiapkan untuk kalkulasi pelvic drop dan dynamic valgus.',
+                'summary' => "Sistem goniometer {$viewCategory} aktif ({$stanceLabel}). Titik pin landmark disiapkan untuk kalkulasi pelvic drop dan dynamic valgus.",
                 'detected_compensations' => [],
                 'landmarks' => [
-                    ['name' => 'Stance Hip (ASIS)', 'x' => 48.0, 'y' => 48.0, 'status' => 'Normal'],
-                    ['name' => 'Contralateral Hip (ASIS)', 'x' => 56.0, 'y' => 51.0, 'status' => 'Normal'],
-                    ['name' => 'Stance Knee (Patella)', 'x' => 48.0, 'y' => 68.0, 'status' => 'Normal'],
-                    ['name' => 'Stance Ankle (Malleolus)', 'x' => 48.0, 'y' => 88.0, 'status' => 'Normal'],
+                    ['name' => 'Stance Hip (ASIS)', 'x' => $stanceX, 'y' => 44.0, 'status' => 'Normal'],
+                    ['name' => 'Floating Hip (ASIS)', 'x' => $floatingX, 'y' => 46.0, 'status' => 'Normal'],
+                    ['name' => 'Stance Knee (Patella)', 'x' => $stanceX, 'y' => 68.0, 'status' => 'Normal'],
+                    ['name' => 'Stance Ankle (Malleolus)', 'x' => $stanceX, 'y' => 88.0, 'status' => 'Normal'],
                 ],
             ];
         }

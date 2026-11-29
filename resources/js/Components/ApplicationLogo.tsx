@@ -3,15 +3,15 @@ import { cn } from '@/lib/utils';
 
 export default function ApplicationLogo({
     className,
-    alt = 'Athlete PMA Logo',
-    src = '/assets/images/logo2.png',
+    alt = 'Athlete DPA Logo',
+    src = '/assets/images/dpa-logo.png',
     ...props
 }: ImgHTMLAttributes<HTMLImageElement>) {
     return (
         <img
             src={src}
             alt={alt}
-            className={cn('h-9 w-9 object-contain select-none shrink-0', className)}
+            className={cn('h-8 w-auto object-contain select-none shrink-0', className)}
             {...props}
         />
     );

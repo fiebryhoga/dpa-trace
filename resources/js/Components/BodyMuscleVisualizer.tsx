@@ -365,16 +365,18 @@ export default function BodyMuscleVisualizer({
                 </div>
             </div>
 
-            {/* SECTION 1: RISIKO CEDERA */}
-            {hasInjuries && (
-                <div className={`space-y-2 ${isCombined ? 'p-2.5 bg-slate-50/50 dark:bg-slate-950/40 rounded-lg border border-amber-500/20 dark:border-amber-500/30' : ''}`}>
+            {/* GRID CONTAINER: Kanan-Kiri jika keduanya ada (Injuries & Muscles) */}
+            <div className={`grid ${hasInjuries && hasMuscles ? 'grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch' : 'grid-cols-1 gap-3'}`}>
+                {/* SECTION 1: RISIKO CEDERA */}
+                {hasInjuries && (
+                    <div className={`space-y-2 h-full flex flex-col justify-between ${isCombined ? 'p-2.5 bg-slate-50/50 dark:bg-zinc-950/40 rounded-lg border border-slate-200 dark:border-zinc-800' : ''}`}>
                     {isCombined && (
-                        <div className="flex items-center justify-between pb-1 border-b border-amber-500/15 dark:border-amber-500/20">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
-                                <ShieldAlert size={13} className="text-amber-500" />
+                        <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-zinc-800">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                                <ShieldAlert size={13} className="text-slate-500 dark:text-zinc-400" />
                                 <span>Peta Area Potensi Risiko Cedera</span>
                             </div>
-                            <span className="text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800">
+                            <span className="text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 px-2 py-0.5 rounded border border-slate-200 dark:border-zinc-700">
                                 {injuryNames.length} Temuan
                             </span>
                         </div>
@@ -480,20 +482,21 @@ export default function BodyMuscleVisualizer({
                 </div>
             )}
 
-            {/* SECTION 2: KETIDAKSEIMBANGAN OTOT */}
-            {hasMuscles && (
-                <div className={`space-y-2 ${isCombined ? 'p-2.5 bg-slate-50/50 dark:bg-slate-950/40 rounded-lg border border-slate-200 dark:border-slate-800' : ''}`}>
+                {/* SECTION 2: KETIDAKSEIMBANGAN OTOT */}
+                {hasMuscles && (
+                    <div className={`space-y-2 h-full flex flex-col justify-between ${isCombined ? 'p-2.5 bg-slate-50/50 dark:bg-slate-950/40 rounded-lg border border-slate-200 dark:border-slate-800' : ''}`}>
                     {isCombined && (
                         <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-800">
                             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
                                 <Flame size={13} className="text-rose-500" />
                                 <span>Peta Ketidakseimbangan Otot</span>
                             </div>
-                            <div className="flex items-center gap-1.5 text-[10px]">
-                                <span className="text-rose-600 dark:text-rose-400 font-semibold bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded border border-rose-200 dark:border-rose-900/40">
+                            <div className="flex items-center gap-2 text-[10.5px]">
+                                <span className="text-rose-600 dark:text-rose-400 font-semibold">
                                     {overactiveNames.length} Overactive
                                 </span>
-                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-900/40">
+                                <span className="text-slate-300 dark:text-zinc-700">•</span>
+                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                                     {underactiveNames.length} Underactive
                                 </span>
                             </div>
@@ -654,8 +657,9 @@ export default function BodyMuscleVisualizer({
                             </div>
                         </div>
                     )}
-                </div>
-            )}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
